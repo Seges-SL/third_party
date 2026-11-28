@@ -20,9 +20,18 @@ _logger = logging.getLogger(__name__)
 
 def _may_read(env, att):
     """The creator, a system user, or whoever may read the record it hangs on."""
-    if env.is_system() or att.create_uid.id == env.uid:
+    # Seges: parche 44 (session_file, seguridad). Ver docs/pendiente/parches_pns_ai.md
+    # As the core does (ir.attachment.check, odoo/addons/base/models/
+    # ir_attachment.py:464 and :476): only an internal user, and the creator
+    # alone only counts for a file that hangs on no record; otherwise the
+    # record decides.
+    if env.is_system():
         return True
-    if not (att.res_model and att.res_id) or att.res_model not in env:
+    if not env.user._is_internal():
+        return False
+    if not (att.res_model and att.res_id):
+        return att.create_uid.id == env.uid
+    if att.res_model not in env:
         return False
     try:
         record = env[att.res_model].browse(att.res_id)

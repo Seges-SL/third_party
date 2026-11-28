@@ -328,6 +328,10 @@ class MCPServerController(http.Controller):
         # Entry points have already rejected a disallowed Origin; echo the
         # caller's own Origin instead of '*'. No Origin (desktop clients)
         # keeps '*'.
+        # Seges: parche 42 (F1-6, compatibilidad). Ver docs/pendiente/parches_pns_ai.md
+        # The core adds its own cors='*' value to the final response with
+        # headers.extend (odoo/http.py:2057, :1805): drop it, keep only this one.
+        request.future_response.headers.remove('Access-Control-Allow-Origin')
         return self._mcp_request_origin() or '*'
 
     def _mcp_json_http_response(self, body, status=200, extra_headers=None):
@@ -531,12 +535,10 @@ class MCPServerController(http.Controller):
             return self._mcp_origin_error()
         bind_err = self._bind_mcp_agent(agent_code)
         if bind_err:
-            err_body = (
-                f'data: {{"jsonrpc":"2.0","error":{{"code":-32000,"message":"{bind_err}"}},"id":null}}\n\n'
-            )
-            resp = Response(err_body, mimetype='text/event-stream', status=404)
-            resp.headers['Access-Control-Allow-Origin'] = self._mcp_cors_origin()
-            return resp
+            # Seges: parche 43 (SSE, seguridad). Ver docs/pendiente/parches_pns_ai.md
+            # The message carries the code of the URL: json.dumps keeps it in
+            # one JSON string on one data line.
+            return self._mcp_sse_jsonrpc_error(bind_err, 404)
         if request.httprequest.method == 'POST':
             return self._mcp_sse_post_handler()
         valid, err_resp = self._validate_api_key_sse()
