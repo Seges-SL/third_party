@@ -66,3 +66,7 @@ from . import test_seges_sandbox_credentials
 # Seges: tests de la fase 2 en la 17, tanda T4 (parches 22, 39 y 41, E3).
 # Ver docs/pendiente/parches_pns_ai.md
 from . import test_seges_sandbox_side_effects
+# Seges: tests de la fase 2 en la 17, tanda T7 (parches 42, F1-6; 43, SSE; y 44,
+# session_file; y la decisión 185). Ver docs/pendiente/parches_pns_ai.md
+from . import test_seges_mcp_routes
+from . import test_seges_session_file

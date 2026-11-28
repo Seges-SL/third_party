@@ -8,6 +8,9 @@
 # (lo sustituye TestSegesBoxACacheAtOpening) ni test_box_a_icp_cache_before_run
 # (medía B); los documentos que citan las líneas anteriores están en 14.0.
 # Ver docs/pendiente/parches_pns_ai.md
+# Seges: ampliado en la 17 (fase 2, T7, decisión 185): test_api_server_key_token y
+# test_safe_operation_confirm_token_hash, sin código.
+# Ver docs/pendiente/parches_pns_ai.md
 """Parche 18 (PNS-19) sobre 3.1.973: en la caja A, sin su, una credencial no se lee.
 
 El criterio es el del fabricante (``_pns_hidden_column``, ``models/sandbox_secret_read.py``):
@@ -27,8 +30,9 @@ expresión, no con ``assertEqual``/``assertIn``.
 
 import json
 import secrets
+from datetime import timedelta
 
-from odoo import SUPERUSER_ID, api
+from odoo import SUPERUSER_ID, api, fields
 from odoo.exceptions import AccessError, MissingError
 from odoo.tests import TransactionCase, tagged
 from odoo.tests.common import new_test_user
@@ -46,6 +50,8 @@ from odoo.addons.pns_ai_mcp.utils.sandbox_secrets import (
 API_KEY = f'seges-3b-pk-{secrets.token_hex(16)}'
 SMTP_PASS = f'seges-3b-smtp-{secrets.token_hex(16)}'
 TOKEN = f'seges-3b-tok-{secrets.token_hex(16)}'
+KEY_TOKEN = f'seges-t7-key-{secrets.token_hex(16)}'
+CONFIRM_HASH = f'seges-t7-hash-{secrets.token_hex(16)}'
 REFUSED = 'holds a credential'
 PARAM_REFUSED = 'its key names a credential'
 STR_ID_REFUSED = REFUSED + '|Database fetch misses ids .* extra ids'
@@ -328,6 +334,62 @@ class TestSegesSandboxCredentials(_SegesBoxACase):  # pylint: disable=too-many-p
         self.assertFalse(
             self.env.cache.contains(provider, field),
             'la clave leída por el helper sigue en la caché')
+
+    # Decisión 185: columnas de credencial de pns_* sin la puerta de credenciales
+    # (RELAXAICODE_CREDENTIAL_MODELS): solo las para el guardián de columnas.
+
+    def _seges_185_refused(self, rec, fname):
+        """``fname`` se rechaza en la caja A por las cuatro vías de lectura."""
+        model = rec.browse()
+        for via, read in (
+            ('getitem', lambda: _field(rec, fname)),
+            ('read', lambda: rec.read([fname])),
+            ('read_group', lambda: model.read_group([], [fname], [fname])),
+            ('domain', lambda: model.search_count([(fname, '=like', 's%')])),
+        ):
+            with self.subTest(model=rec._name, user=rec.env.user.login, via=via):
+                with self.assertRaisesRegex(AccessError, REFUSED):
+                    read()
+
+    def test_api_server_key_token(self):
+        """ai.api.server.key.token: un Char con «token», sin grupo; el resto se lee."""
+        su = self.env['base'].sudo().env
+        key = su['ai.api.server.key'].create({
+            'server_id': self.server.id, 'user_id': self.aa.id, 'token': KEY_TOKEN,
+        })
+        self.env.flush_all()
+        self.env.invalidate_all()
+        rec = self.env_aa['ai.api.server.key'].browse(key.id)
+        self._seges_185_refused(rec, 'token')
+        self.assertEqual(_field(rec, 'user_id'), self.aa)
+
+    def test_safe_operation_confirm_token_hash(self):
+        """confirm_token_hash (groups='base.group_system'): el guardián rechaza primero.
+
+        Con aa (sistema) el grupo no lo para: solo queda el guardián. Con un usuario
+        interno sin sistema también llega antes el guardián que el control de grupos
+        del core (check_field_access_rights, odoo/models.py:3470-3505), porque el del
+        fabricante mira la columna antes del super() (models/sandbox_secret_read.py).
+        """
+        plain = new_test_user(
+            self.env, login='seges_t7_185_plain', groups='base.group_user',
+        )
+        su = self.env['base'].sudo().env
+        ops = su['ai.safe.operation'].create([{
+            'verification_id': f'SEGEST7185{n}',
+            'operation_type': 'write',
+            'model_name': 'res.partner',
+            'records_count': 1,
+            'user_id': user.id,
+            'expires_at': fields.Datetime.now() + timedelta(minutes=10),
+            'confirm_token_hash': CONFIRM_HASH,
+        } for n, user in enumerate((self.aa, plain))])
+        self.env.flush_all()
+        self.env.invalidate_all()
+        for op, user in zip(ops, (self.aa, plain), strict=True):
+            rec = self.env(user=user)['ai.safe.operation'].browse(op.id)
+            self._seges_185_refused(rec, 'confirm_token_hash')
+            self.assertEqual(_field(rec, 'user_id'), user)
 
 
 @tagged('post_install', '-at_install', 'pns_ai_mcp', 'seges_e2p')
