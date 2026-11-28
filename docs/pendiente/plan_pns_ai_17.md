@@ -44,7 +44,10 @@
   de 567; laboratorio, 4 F de 56. T6 hecha (28/11/2026): parche 20, validado en el laboratorio (`[FIX]` `381fac2` y
   `[ADD]` `cf5d3f1`); línea base, 0 F y 0 E de 570; laboratorio, 4 F de 56: `test_chat_after_odoo_keeps_odoo_chart`
   pasa a verde y el testigo `test_chat_before_odoo` cae en `[SETUP]` (el parche quita lo que el testigo da por
-  hecho), así que T10 terminará en 1 F (decisión 202; erratas en la sección 12 de la fase 2). Sigue la tanda T7.
+  hecho), así que T10 terminará en 1 F (decisión 202; erratas en la sección 12 de la fase 2). T7 hecha
+  (28/11/2026): parches 42 (F1-6), 43 (SSE) y 44 (`session_file`), validados en el laboratorio (`[FIX]` `e4ef82a`
+  y `[ADD]` `18d16a6`), y la comprobación de la 185, sin hallazgo; línea base, 0 F y 0 E de 584; laboratorio, 3 F
+  de 56. Sigue la tanda T8.
 
 ## Decisiones (Sergio, 22 y 23/11/2026)
 

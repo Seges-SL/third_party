@@ -208,6 +208,23 @@
   - **205.** Etiqueta `seges_t6`, como `seges_t1` del 40.
   - **206.** Se añade `test_chat_engine_is_its_own_chart`.
   - **207.** Se autoriza `odoo-dev 17 actualizar pns_ai_chatboo` en el laboratorio (`lab_pns_ai_3996_17`).
+- **Decisiones de Sergio en T7 (28/11/2026):**
+  - **208.** Ids: el 42 es `F1-6`; el 43, «SSE», y el 44, «session_file», sin F1-n (decisión 74).
+  - **209.** Parche 44, opción (b): el sistema pasa; un usuario no interno (`env.user._is_internal()`,
+    `res_users.py:1174`) no pasa; el creador solo cuenta sin `res_id`; con `res_id` decide el registro. Condición:
+    si la comprobación 0.c encontraba un flujo legítimo de un usuario no interno por `session_file`, se aplicaba la
+    (a). La 0.c no encontró ninguno (sección 13), así que se aplicó la (b).
+  - **210.** F1-6, opción (a): `headers.remove` en `_mcp_cors_origin`, con la comprobación 0.a.
+  - **211.** La 185, en una fila de «Tests sin parche» del registro.
+  - **212.** Las dos observaciones de F1-6 (el preflight del core con `Allow-Headers` fijo y el 403 con el origen
+    ajeno en la cabecera), a «Para las tandas siguientes».
+  - **213.** Se autoriza `odoo-dev 17 actualizar pns_ai_mcp` en el laboratorio (`lab_pns_ai_3996_17`).
+  - **214.** El 43 reutiliza `self._mcp_sse_jsonrpc_error(bind_err, 404)`, con la comprobación 0.b.
+  - **215.** Corrección del test `test_sse_unknown_agent_stays_in_message`: `resolve_mcp_agent_code` hace `.strip()`
+    (`ai_agent_consumer.py:67`), así que se compara con `code.strip()`. Era un error de adaptación del test, no del
+    parche (como la 133 y la 135); lo que mide el parche ya lo comprobaba en la primera ejecución.
+  - **216.** Se aceptan las 4 líneas de 91 a 97 caracteres copiadas del laboratorio en los tests (como la 159); el
+    lint no las marca.
 
 ## 1. Alcance
 
@@ -436,8 +453,9 @@
 | T5a | hecha (26/11/2026): 0 F y 0 E de 523 tests, 19 omitidos; laboratorio, 4 F de 56 |
 | T5b | hecha (27/11/2026): 0 F y 0 E de 567 tests, 19 omitidos; laboratorio, 4 F de 56 |
 | T6 | hecha (28/11/2026): 0 F y 0 E de 570 tests, 19 omitidos; laboratorio, 4 F de 56 (con el `[SETUP]` de T6) |
-| T7 | pendiente (la siguiente) |
-| T8 a T10 | pendientes |
+| T7 | hecha (28/11/2026): 0 F y 0 E de 584 tests, 19 omitidos; laboratorio, 3 F de 56; parches 42, 43 y 44 y la 185 |
+| T8 | pendiente (la siguiente) |
+| T9 y T10 | pendientes |
 
 ## 5. T0: tests de no regresión, registro y `CLAUDE.md`
 
@@ -1695,3 +1713,203 @@
     batería de los tres módulos daría 22 omitidos;
   - el objetivo del laboratorio al final de T10 queda en 1 F, el `[SETUP]` de `test_chat_before_odoo` (decisión 202);
   - T7 incluye la comprobación de la 185 (decisión 190).
+
+## 13. T7: parches 42, 43 y 44, y la decisión 185
+
+- **Fecha:** 28/11/2026 (fase 1, partes 1 y 2 de la fase 2). Partida: HEAD `bb56a77` («[DOC] pns_ai 17: registro de la
+  tanda T6 (parche 20) (fase 2)»), sin cambios locales. `main.py` y `session_file.py` no los había tocado ninguna
+  tanda: en HEAD son los de R17.
+- **Fase 1** (solo lectura, 28/11/2026). Las citas del core son del contenedor del laboratorio
+  (`/usr/lib/python3/dist-packages/odoo`, Odoo 17.0-20260908, werkzeug 2.0.2; `http.py` `b2d1e3e2…` e
+  `ir_attachment.py` `3ad507ef…`); las de `pns_ai_mcp`, de R17. Sin diff de la 14: son correcciones de la fase 1 de
+  la 17 (fase 1, sección 7, y su sección 8):
+  - **F1-6** (`Access-Control-Allow-Origin` repetida): las 14 rutas de `/mcp*` llevan `cors='*'`. El core pone su
+    valor en `request.future_response` (`odoo/http.py:2055-2057`), contesta él los `OPTIONS` con 204 antes del
+    controlador (`:2067`) y en `post_dispatch` (`:2087`) añade sus cabeceras a la respuesta con `headers.extend`
+    (`:1805`), que no sustituye: con la del módulo (`_mcp_cors_origin`, `pns_ai_mcp/controllers/main.py:327-331`, y
+    sus 20 llamadas) quedan dos valores (en werkzeug 2.0.2, `['https://a.test', '*']`). Un navegador en un origen
+    permitido no deja leer la respuesta; Baja, sin seguridad. Diseño de la fase 1: «la del módulo»;
+  - **SSE sin escapar** (`main.py:532-539`): el error de `/mcp/<agent_code>/sse` mete el mensaje de
+    `_bind_mcp_agent` (`ai_agent_consumer.py:65-75`, que incluye el código de la URL) en un f-string sin
+    `json.dumps`. Las demás salidas de `/mcp*` lo codifican (`main.py:394-402`, `:648-654`, `:769-775`). El core de
+    la 17 no tiene SSE (ni `event-stream` en `odoo` ni en `addons/bus`; el JSON, con `json.dumps`, `http.py:1841`).
+    Simulado con el router de werkzeug 2.0.2 y el mismo f-string: `<string:agent_code>` acepta `%22` y `%0A`
+    decodificados, y la URL
+    `/mcp/x%22%7D%7D%0A%0Aevent%3A%20endpoint%0Adata%3A%20%7B%22url%22%3A%22https%3A%5Cu002f%5Cu002fevil.test…/sse`
+    da 3 eventos, uno `event: endpoint` con otra URL; con `json.dumps`, uno. Lo recibe solo quien hace la
+    petición, con estado 404; que un cliente procese ese cuerpo depende del cliente (no comprobado). Baja;
+  - **creador en `session_file`** (`session_file.py:21-36`): el creador pasaba siempre, antes de mirar el registro,
+    y la ruta (`auth='user'`, portal incluido) sirve cualquier `ir.attachment` por id salvo los `res_field`
+    (`:46-47`). El core (`ir.attachment.check`, `odoo/addons/base/models/ir_attachment.py:459-505`) exige usuario
+    interno (`:464`), solo se fía del creador sin `res_id` (`:476`) y, si lo hay, mira el registro (`:483`). Los
+    archivos de turno los crea el usuario del turno: `sudo().create` conserva el uid (`session_download.py:380-384`
+    y `:436-441`); `_claim_turn_file_chips` los engancha solo a la sesión del creador (`chatboo_session.py:498-504`),
+    que el dueño lee (`pns_ai_chatboo/security/security.xml:9-18`). Permitía: quien creó un adjunto en un registro
+    que ya no puede leer (otra compañía, un grupo retirado, un registro borrado) lo seguía descargando por id, y un
+    usuario de portal, sus adjuntos; `/web/content` se lo negaba;
+  - laboratorio: `TestRoutes17.test_mcp_single_allow_origin` pasa a verde con el 42; ningún test del laboratorio
+    toca el SSE ni `session_file`, y los otros 3 F no pasan por `main.py` ni `session_file.py`.
+- **Paso 0 de la parte 1** (solo lectura): HEAD `bb56a77`, árbol limpio; huella del laboratorio `b5e46c60…`;
+  `odoo-dev 17 estado` (BD `lab_pns_ai_3996_17`, `CONF_HASH=c5c7138b608673bb`, no neutralizada) y `bd-lista` sin
+  `test_…`. Las tres comprobaciones, sin contradicciones:
+  - a (decisión 210): todas las llamadas a `_mcp_cors_origin` y a los ayudantes que lo usan
+    (`_mcp_json_http_response`, `_mcp_sse_jsonrpc_error`, `_mcp_origin_error`, `_json_error`) están en
+    `main.py:250-1029`, dentro de un manejador de ruta y antes de devolver la respuesta. Ninguna está en `stream()`
+    (`:559-563`) ni en `_sse_stream_generator` (`:498-521`), ni hay hilos en `main.py`; la de `:570` corre al
+    construir la respuesta, antes de que empiece el generador. `request.future_response` existe en toda petición
+    (`http.py:1578`) y se inyecta en `post_dispatch` (`:2087`);
+  - b (decisión 214): con `bind_err` sin comillas, el f-string de R17 y `_mcp_sse_jsonrpc_error(bind_err, 404)` dan
+    los mismos bytes y cabeceras (simulado con `werkzeug.wrappers.Response` en el contenedor):
+
+    ```
+    404 · Content-Type: text/event-stream; charset=utf-8 · Content-Length: 194 · Access-Control-Allow-Origin: <origen>
+    data: {"jsonrpc":"2.0","error":{"code":-32000,"message":"MCP agent 'seges_t7_unknown' is not configured or
+    inactive. Install the module that owns this agent or check the URL path."},"id":null}
+    ```
+
+    (la línea `data:` es una sola; aquí va partida por la decisión 125). El código, -32000, no cambia;
+  - c (decisión 209): `/pns_ai_mcp/session_file/` la usan los chips de descarga de los turnos
+    (`session_download.py:95`, `svg_download.py:427-441`) y el cliente del Chatboo (`chatboo_app.js:2813`). Los
+    archivos de turno solo los crean usuarios con turno: Chatboo (ACL de `chatboo.session` solo para
+    `base.group_user`) o MCP (`ai.mcp.user` solo se da de alta con `share=False`, `mcp_user.py:394-397`). Todos los
+    grupos de IA implican `base.group_user` (`security_groups.xml:20`, `:27`, `:36` y `:43`; `group_ai_admin`, por
+    ellos). Ningún uso legítimo por un usuario no interno: se aplica la (b).
+
+| Efecto | Dónde | Tratamiento |
+|---|---|---|
+| Red | `url_open` del `HttpCase`, solo contra el servidor del test (127.0.0.1) | sin sustituir |
+| Streams e hilos | ningún caso abre un SSE (404, 401 antes de `SessionStore.create`, 405 y 400) | — |
+| Bus y correo | `ai.safe.operation` con `sudo().create`, sin `create_verification` (`safe_operation.py:540`) | — |
+| Cursores y commits | las peticiones usan el cursor del test (modo test); sin `rollback` ni `commit` | — |
+| `mock` | ninguno | la 182 no aplica |
+
+- **Archivos:**
+  - código (`[FIX]`, 2): `pns_ai_mcp/controllers/main.py` y `controllers/session_file.py`;
+  - tests (`[ADD]`, 4): `pns_ai_mcp/tests/test_seges_mcp_routes.py` y `test_seges_session_file.py` (nuevos),
+    `test_seges_sandbox_credentials.py` y `tests/__init__.py`, con el bloque de T7 al final.
+
+| Archivo | Líneas | sha256 |
+|---|---|---|
+| `controllers/main.py` | 1657 | `09ed9d636ca1c74aa834ccf3f0729522e3a277f6740a1dc01530bcaa2f07beb0` |
+| `controllers/session_file.py` | 87 | `1db15e2435463c4fb5ee13d711da5277c30d434994474f664421ffb55c345688` |
+| `tests/test_seges_mcp_routes.py` | 220 | `87bd27ece7ed97ecfdbb5a533c35ae50c4da23fea3483fdf2703e15952c4a68c` |
+| `tests/test_seges_session_file.py` | 134 | `afaa71b00fa43ee92498ee9f609625e805f385cf6086631a35dccfddc4c217cc` |
+| `tests/test_seges_sandbox_credentials.py` | 494 | `a52c4fb3c093209b550162e29c00897ce6f5ecf61544b91a472da1d5fc073798` |
+| `tests/__init__.py` | 72 | `e32274ff12009a6aeeec591076045ec167303ccf97cdf0bd6056f8239c0fdce0` |
+
+- **Cambios en el código** (sin diff de la 14; 3 marcadores, uno por parche; líneas nuevas de hasta 87 caracteres,
+  sin `%`):
+  - 42 (`main.py`, en `_mcp_cors_origin`): `request.future_response.headers.remove('Access-Control-Allow-Origin')`
+    antes del `return`; `Headers.remove` no falla si no está. El preflight de 204 del core no cambia (corta antes
+    del controlador) y las respuestas que no ponen cabecera propia se quedan con la única del core;
+  - 43 (`main.py`, bloque `if bind_err:` del SSE): `return self._mcp_sse_jsonrpc_error(bind_err, 404)` en lugar
+    del f-string, la `Response` y la cabecera (decisión 214);
+  - 44 (`session_file.py`, `_may_read`): el sistema pasa; un usuario no interno, no; sin `res_id`, el creador;
+    con `res_id`, el registro (decisión 209), con la cita del core. El docstring del fabricante no se toca.
+- **Cambios en los tests** (etiqueta `seges_t7`; en la 14 no hay tests de estas correcciones):
+  - `test_seges_mcp_routes.py`: `TestSegesMcpCors` (`HttpCase`), con 4 casos copiados de
+    `seges_pruebas_3996/tests/test_routes_17.py` (decisión 117: el `[HYPOTHESIS]` `test_mcp_single_allow_origin` y
+    los `[CHECK]` `test_mcp_post_json_no_key`, `test_mcp_foreign_origin` y `test_mcp_preflight_by_core`) y
+    `test_mcp_one_allow_origin_on_other_answers`, nuevo, con 4 subtests (`GET /mcp` 405, `GET /mcp/sse` 401,
+    `GET /mcp/seges_t7_unknown/sse` 404 y `POST /mcp/message` 400); `TestSegesMcpSseError` (`HttpCase`), con
+    `test_sse_unknown_agent_stays_in_message` (subtests «quote» y «line breaks»: un evento, una línea `data:`, JSON
+    con -32000 e `id` nulo y el código en el mensaje) y el control `test_sse_reserved_segment_message`. Del
+    laboratorio cambia `_json` (`return self.fail(...)`, partido, por el pylint R1710); 4 líneas copiadas, de 91 a
+    97 caracteres, se quedan (decisión 216);
+  - `test_seges_session_file.py`: `TestSegesSessionFileCreator` (`HttpCase`), 5 casos. A, solo en la compañía
+    principal; el contacto de otra compañía, sin usuarios, se lo oculta `res_partner_rule`; los adjuntos se crean
+    en sudo con el uid de su creador. `[HYPOTHESIS]`: `test_creator_without_record_access_refused` y
+    `test_portal_creator_orphan_refused`; `[CHECK]`: `test_creator_orphan_served` (huérfano y `res_id` 0),
+    `test_creator_with_record_access_served` y `test_core_refuses_same_attachment` (`/web/content` niega lo mismo).
+    Los adjuntos se llaman `seges_t7_…`, para no confundirse con los tokens en la búsqueda de secretos;
+  - `test_seges_sandbox_credentials.py`: la línea de la 17 de T7 en la cabecera (decisión 128) y, en
+    `TestSegesSandboxCredentials`, `_seges_185_refused` (4 vías: `__getitem__`, `read`, `read_group` y dominio) y
+    los casos `test_api_server_key_token` y `test_safe_operation_confirm_token_hash` (con `aa` y con un usuario
+    interno sin sistema), sin código (como T0, decisión 130). Tokens `seges-t7-…` con `secrets.token_hex`;
+  - sin `cr.rollback()` ni `cr.commit()` sobre el cursor del test, sin `assertRaises` con tupla y sin `mock`.
+- **Comprobación de la 185** (decisión 190; fase 1 en la shell, con un savepoint deshecho y sin crear registros, y
+  después los dos casos): `ai.api.server.key.token` y `ai.safe.operation.confirm_token_hash` son secretos para
+  `field_is_secret` (`utils/sandbox_secrets.py:71-94`, por la palabra `token`) y tienen `prefetch` en `False`;
+  `confirm_token_at` no lo es. Con `admin` (sistema) y con `demo` (sin sistema), las 16 lecturas dan «RelaxAICode
+  cannot read … it holds a credential». Primero rechaza el guardián: su `check_field_access_rights` mira la columna
+  antes del `super()` (`models/sandbox_secret_read.py:117-123`), que es donde el core compara los grupos
+  (`odoo/models.py:3470-3505`); igual en `read` (`:3582`), `_fetch_field` (`:3809`), `read_group` (`:2142-2144`),
+  `_flush_search` (`:5443`, antes de `_where_calc`) y en los enganches del 18 (`seges_box_a_read.py:47-54`). Ninguno
+  daba F con el código de R17: no es un hallazgo.
+- **`odoo-dev 17 actualizar pns_ai_mcp`** (decisión 213; log `actualizar-20261128-173015.log`): «RESULTADO: OK», 0
+  bloqueantes y 0 `ERROR`. Los WARNING del fabricante («Client» en `ai.log` y «Model» en `ai.trusted.action`), los
+  mismos que en los `actualizar pns_ai_mcp` de T1, T3 y T4. El servidor web se reinicia.
+- **Baterías** (desde el laboratorio):
+  - tres módulos, primera ejecución (log `tests-20261128-173142.log`): `1 failed, 0 error(s) of 584 tests`, el
+    subtest «line breaks» de `test_sse_unknown_agent_stays_in_message`: el mensaje llega sin los `\n\n` finales del
+    código. Corregido el test (decisión 215);
+  - tres módulos (log `tests-20261128-173630.log`): `0 failed, 0 error(s) of 584 tests`, «RESULTADO: OK», 0
+    `ERROR`. Omitidos (19): los mismos de T6 (`diff`). Se ejecutan los 14 casos nuevos, ninguno omitido;
+  - `seges_pruebas_3996` (log `tests-20261128-174142.log`): `3 failed, 0 error(s) of 56 tests`.
+    `test_mcp_single_allow_origin` pasa a verde; los otros 3 (`test_chat_before_odoo`, en `[SETUP]`,
+    `test_t3_marks_checked_on_save` y `test_t2b_no_chat_controls`) dan los mismos mensajes que en T6 (mismo md5).
+- **Por archivo:**
+
+| Archivo | Parche | Casos de T7 | Verdes |
+|---|---|---|---|
+| `test_seges_mcp_routes.py` | 42 y 43 | 7 (4 copiados del laboratorio) | 7 |
+| `test_seges_session_file.py` | 44 | 5 | 5 |
+| `test_seges_sandbox_credentials.py` | decisión 185 (sin código) | 2 | 2 |
+| **Total T7** | | **14 nuevos** | **14** |
+
+- **Neutralizaciones** (decisión 141), con la batería de `pns_ai_mcp` (476 tests); copia previa en el scratchpad, F
+  previstas escritas antes de ejecutar ninguna, la batería solo si la neutralización se había aplicado y sha256
+  comprobado al restaurar (`main.py` `09ed9d63…`, `session_file.py` `1db15e24…`). Las tres dan exactamente las F
+  previstas y 0 E; las líneas `ERROR` son solo las de sus F y la del resumen (decisión 152). Los casos de la 185 no
+  se neutralizan (decisión 130).
+
+| N | Qué se quita | F previstas | F obtenidas | Log |
+|---|---|---|---|---|
+| N42 | el `remove` del 42 | 5 (el caso 4 copiado y 4 subtests) | 5 | `tests-20261128-174458.log` |
+| N43 | el bloque vuelve al f-string de R17 | 2 (los 2 subtests) | 2 | `tests-20261128-174839.log` |
+| N44 | `session_file.py` de R17 (`cc9cb32b…`) | 2 | 2 | `tests-20261128-175220.log` |
+
+  - N42: `test_mcp_single_allow_origin` y los 4 subtests de `test_mcp_one_allow_origin_on_other_answers`, todos con
+    `['https://allowed.lab-3996.test', '*']`;
+  - N43: «quote», «[HYPOTHESIS] … the data line is not JSON»; «line breaks», «[HYPOTHESIS] … expected one event
+    with one data line»; el control `test_sse_reserved_segment_message`, en verde;
+  - N44: `test_creator_without_record_access_refused` y `test_portal_creator_orphan_refused`; los dos controles y el
+    `[CHECK]` de `/web/content`, en verde;
+  - nada real ejecutado: no hay proveedor, ni stream, ni clave MCP.
+- **Secretos en los logs:** `seges-t7-` aparece 0 veces en los 7 logs (`actualizar` y las 6 baterías).
+- **Línea base para T8:** tres módulos, `0 failed, 0 error(s) of 584 tests`, 19 omitidos, «RESULTADO: OK»
+  (`tests-20261128-173630.log`); `seges_pruebas_3996`, `3 failed, 0 error(s) of 56 tests`
+  (`tests-20261128-174142.log`): los 2 `[HYPOTHESIS]` de T8 a T10 y el `[SETUP]` de la 202. La batería de
+  `pns_ai_mcp` sola tiene 476 tests.
+- **Lint** (`python3 ~/.claude/hooks/odoo_lint.py --revisar pns_ai_mcp/`): 0 incidencias nuevas; 193
+  preexistentes en líneas sin cambios (`main.py` 186, `session_file.py` 5 y `tests/__init__.py` 2); los dos
+  archivos nuevos y `test_seges_sandbox_credentials.py`, 0. `zip(…, strict=True)` por el B905 (Python 3.10).
+- **Entorno:** comprobado antes y después. `odoo-dev 17 estado` igual (BD `lab_pns_ai_3996_17`,
+  `CONF_HASH=c5c7138b608673bb`, no neutralizada; solo cambia el tiempo del contenedor web, que `actualizar` reinició)
+  y `bd-lista` sin `test_…`. Huella de los `.py` de `seges_pruebas_3996`, `b5e46c60…`, igual antes y después. La BD
+  del laboratorio queda con el código de T7 (decisión 213).
+- **Registro:** en `docs/pendiente/parches_pns_ai.md`, las filas 42 (`F1-6`), 43 (SSE) y 44 (`session_file`) de
+  «Correcciones de la fase 1», «Validado en el laboratorio» con `e4ef82a`; las pendientes, desde el 45; y la 185 en
+  «Tests sin parche», con `18d16a6` (decisión 211).
+- **Commits** (los hace Sergio): `[FIX]` `e4ef82a` («[FIX] pns_ai_mcp: parches 42, 43 y 44 en la 17 (F1-6, SSE,
+  session_file) (T7)»); `[ADD]` `18d16a6` («[ADD] pns_ai_mcp: tests de Seges de los parches 42, 43 y 44 y de la
+  decisión 185 en la 17 (T7)»); `[DOC]`, el de este registro.
+- **Erratas** (como la 144; no se reescribe): la tabla de la sección 3 (línea 276 de la versión `b8d30fe2`) da «2 F»
+  para el laboratorio tras T7; son 3, por el `[SETUP]` de `test_chat_before_odoo` (consecuencia de la 202).
+- **Para el staging** (decisión 150; se actualiza `pns_ai_mcp`):
+  1. F1-6: desde una página en un origen de `pns_ai_mcp.mcp_allowed_origins`, `fetch` POST a `/mcp` con
+     `Authorization: Bearer`: la respuesta se lee y la pestaña Red muestra una sola `Access-Control-Allow-Origin`;
+     un cliente de escritorio (sin `Origin`) sigue funcionando;
+  2. SSE: `curl -i` a `/mcp/x%22%0A%0Aevent%3A%20endpoint%0Adata%3A%20%7B%7D/sse` da un único `data:`; un cliente
+     SSE real, con su clave, recibe `event: endpoint` y usa herramientas;
+  3. `session_file`: un turno con descarga se abre, también tras guardarse en la sesión, y una sesión antigua con
+     chips descarga; un adjunto creado por A en un registro que ya no ve da 404 (como en `/web/content`); el
+     administrador lo abre; un usuario de portal recibe 404.
+- **Para las tandas siguientes:**
+  - observaciones de F1-6 (decisión 212), solo anotadas: el preflight lo contesta el core con un `Allow-Headers`
+    fijo (`http.py:2063-2067`), sin `X-MCP-API-Key` ni `Mcp-Session-Id`, así que un cliente de navegador solo pasa
+    con `Authorization` y los `OPTIONS` del módulo (`main.py:242-284`) no se ejecutan en la 17; y el 403 de un
+    origen ajeno lleva ese origen en la cabecera (inocuo: el cuerpo solo dice «Origin not allowed»);
+  - la batería de `pns_ai_mcp` sola tiene 476 tests (referencia para las neutralizaciones de T8 a T10);
+  - el objetivo del laboratorio al final de T10 sigue en 1 F, el `[SETUP]` de `test_chat_before_odoo` (decisión
+    202).

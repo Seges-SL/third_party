@@ -84,12 +84,14 @@ fabricante). De los demás:
 |---|---|---|---|
 | E0′ | `pns_ai_chatboo` | `test_seges_chatboo_smoke.py` | esqueleto de los tests de Chatboo |
 | Anexo de PNS-26 | `pns_ai_mcp` | `test_seges_verify_execute_40001.py` | `verification/execute`; 2 casos con `skip` |
+| Decisión 185 (T7, `18d16a6`) | `pns_ai_mcp` | `test_seges_sandbox_credentials.py` | 2 credenciales en la caja A |
 
 ## Correcciones de la fase 1 (desde el 40)
 
 Reciben número al portarse, uno por corrección y en el orden de las tandas, con su F1-n como id (decisión 120).
-El 41 es E3 (T4, en el índice): las pendientes se numeran desde el 42 (decisión 173). Pendientes: F1-6, SSE sin
-escapar y creador en `session_file` (T7), F1-7 y `str(e)` del Chatboo (T8), F1-8 (T9) y F1-9 a F1-12 (T10).
+El 41 es E3 (T4, en el índice): las correcciones se numeran desde el 42 (decisión 173). El 43 y el 44 no tienen
+F1-n: sus ids son «SSE» y «session_file» (decisión 208). Pendientes, desde el 45: F1-7 y `str(e)` del Chatboo (T8),
+F1-8 (T9) y F1-9 a F1-12 (T10).
 
 - **Caso 24 (T3, sin número):** la parte de `_has_field_access` y `_check_field_access` (ganchos «Odoo 17+» del
   guardián, que no existen en la 17) la cierra el parche 18. La caja A con uid 1 (en `su`, sin guardián) queda
@@ -99,3 +101,6 @@ escapar y creador en `session_file` (T7), F1-7 y `str(e)` del Chatboo (T8), F1-8
 | N.º | id | Tanda | Estado | Commit |
 |---|---|---|---|---|
 | 40 | F1-2 | T1 | Validado en el laboratorio | `f70c3c0` |
+| 42 | F1-6 | T7 | Validado en el laboratorio | `e4ef82a` |
+| 43 | SSE | T7 | Validado en el laboratorio | `e4ef82a` |
+| 44 | session_file | T7 | Validado en el laboratorio | `e4ef82a` |
