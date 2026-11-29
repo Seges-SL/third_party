@@ -48,7 +48,9 @@
   (28/11/2026): parches 42 (F1-6), 43 (SSE) y 44 (`session_file`), validados en el laboratorio (`[FIX]` `e4ef82a`
   y `[ADD]` `18d16a6`), y la comprobación de la 185, sin hallazgo; línea base, 0 F y 0 E de 584; laboratorio, 3 F
   de 56. T8 hecha (29/11/2026): parches 45 (F1-7) y 46 (`str(e)`), validados en el laboratorio (`[FIX]` `63a6882`
-  y `[ADD]` `5248c25`); línea base, 0 F y 0 E de 591; laboratorio, 3 F de 56. Sigue la tanda T9.
+  y `[ADD]` `5248c25`); línea base, 0 F y 0 E de 591; laboratorio, 3 F de 56. T9 hecha (29/11/2026): parche 47
+  (F1-8), validado en el laboratorio (`[FIX]` `d7769a9` y `[ADD]` `117013c`); línea base, 0 F y 0 E de 594;
+  laboratorio, 3 F de 56. Sigue la tanda T10.
 
 ## Decisiones (Sergio, 22 y 23/11/2026)
 

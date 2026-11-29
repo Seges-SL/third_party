@@ -237,6 +237,17 @@
   - **220.** `RedirectWarning`: se muestra su `args[0]`.
   - **221.** Id del 46: «str(e)».
   - **222.** Se autoriza `odoo-dev 17 actualizar pns_ai_chatboo` en el laboratorio (`lab_pns_ai_3996_17`).
+- **Decisiones de Sergio en T9 (29/11/2026):**
+  - **223.** Test automático, opción (a): los 3 casos `browser_js` de la fase 1 de T9, con N47. En lo automatizable
+    supera la decisión 82; el bus real, los dos usuarios, el formulario sucio y las pestañas siguen en el staging.
+  - **224.** Diseño (b): una suscripción por página y un `Set` de vistas montadas, con las comprobaciones 0.b y 0.c.
+  - **225.** Tipo del marcador: «compatibilidad».
+  - **226.** Estado del registro: «Validado en el laboratorio», sin paréntesis, como el resto (y como el 20 en T6); lo
+    del navegador real va en «Para el staging» de la sección 15.
+  - **227.** Se autoriza `odoo-dev 17 actualizar pns_ai_mcp` en el laboratorio (`lab_pns_ai_3996_17`).
+  - **228.** El aviso OWL005 de la extensión `mvintg.owl-lsp` del IDE en las dos líneas de `onMounted` y
+    `onWillUnmount` se deja así: es una regla estática por nombre de función; en ejecución la llamada es válida
+    (comprobación 0.c, `getCurrent()` en `owl.js`) y el lint del kit no la marca.
 
 ## 1. Alcance
 
@@ -467,8 +478,8 @@
 | T6 | hecha (28/11/2026): 0 F y 0 E de 570 tests, 19 omitidos; laboratorio, 4 F de 56 (con el `[SETUP]` de T6) |
 | T7 | hecha (28/11/2026): 0 F y 0 E de 584 tests, 19 omitidos; laboratorio, 3 F de 56; parches 42, 43 y 44 y la 185 |
 | T8 | hecha (29/11/2026): 0 F y 0 E de 591 tests, 19 omitidos; laboratorio, 3 F de 56; parches 45 y 46 |
-| T9 | pendiente (la siguiente) |
-| T10 | pendiente |
+| T9 | hecha (29/11/2026): 0 F y 0 E de 594 tests, 19 omitidos; laboratorio, 3 F de 56; parche 47 |
+| T10 | pendiente (la siguiente) |
 
 ## 5. T0: tests de no regresión, registro y `CLAUDE.md`
 
@@ -2133,5 +2144,182 @@
   - `ai.log`: lectura para `base.group_user` (`access_ai_log_user`, `1,0,0,0`), sin recorrer;
   - en las 4 rutas de skills (`create-skill`, `delete-skill`, `rename-skill` y `edit-skill`), que ya usan
     `_logger.exception`, la traza de un error oculto sale dos veces en el log (decisión 218);
+  - el objetivo del laboratorio al final de T10 sigue en 1 F, el `[SETUP]` de `test_chat_before_odoo` (decisión
+    202).
+
+## 15. T9: parche 47 (F1-8)
+
+- **Fecha:** 29/11/2026 (fase 1, partes 1 y 2 de la fase 2). Partida: HEAD `ea285cc` («[DOC] pns_ai 17: registro de la
+  tanda T8 (parches 45 y 46) (fase 2)»), sin cambios locales. `safe_operation_action_buttons.js` no lo había tocado
+  ninguna tanda: en HEAD es el de R17 (77 líneas, `606fddf3…`, igual que en `bfa6b49`).
+- **Fase 1** (solo lectura, 29/11/2026). Las citas del core son del contenedor del laboratorio
+  (`/usr/lib/python3/dist-packages/odoo`, Odoo 17.0-20260908; `bus_service.js`, 241 líneas, `2a5b9b80…`); las del
+  módulo, de R17. Sin diff de la 14: es una corrección de la fase 1 de la 17 (fase 1, secciones 5, 7 y 8):
+  - **F1-8** (Baja; decisión 82 de la fase 1): `_bindSafePlanBus` (`safe_operation_action_buttons.js:35-43`) se
+    suscribe a `pns_safe_plan` en cada `setup` de un `ListController` o `FormController` de `ai.safe.operation`
+    (`:45-57`), y `_reloadSafePlanView` (`:24-33`) solo mira `_isSafePlanView` (`:17-22`, `props.resModel`), que un
+    controlador ya destruido sigue cumpliendo: cada aviso recarga el cliente web estés donde estés;
+  - **el bus de la 17:** `subscribe` hace `notificationBus.addEventListener(type, ({detail}) => callback(detail))`
+    (`bus_service.js:232-235`), con una función anónima y sin `unsubscribe`; `handleMessage` reparte con
+    `notificationBus.trigger(type, payload)` (`:73`). El servicio expone además `addEventListener`,
+    `removeEventListener` y `trigger` del bus del evento `"notification"` (`:197-209`, `:107`). `EventBus` de OWL es
+    un `EventTarget` con `trigger` (`web/static/lib/owl/owl.js:328-331`);
+  - **`useBus`** (`web/static/src/core/utils/hooks.js:80-90`) añade el oyente con `useEffect` y lo quita al
+    desmontar; el fabricante lo usa con `"notification"` (`chatboo_systray.js:55`), que según su comentario
+    desaparece en la 19 (`chatboo_systray.js:48`);
+  - **`ActionContainer`** pinta un solo controlador, con `t-key="info.id"` (`action_container.js:27`): al cambiar de
+    acción, el anterior se destruye y se ejecuta su `onWillUnmount`;
+  - **la acción `reload`** hace `browser.location.assign(url)` (`webclient/actions/client_actions.js:55-79`), y
+    `beforeLeave` y `beforeUnload` del formulario llaman a `urgentSave` (`form_controller.js:210-211` y `:374-384`):
+    un formulario a medias se guarda solo;
+  - **emisores** (`_notify_safe_plan_hosts`, `safe_operation.py:1729-1779`, al dueño y a los AI Administrators):
+    creación (`:540` y `controllers/safe_plan.py:210`), confirmación (`:778`), caducidad (`:759` y `:1834`), ejecución
+    (`:880`) y cancelación (`:1225`);
+  - **diseño, tres opciones:** (a) una bandera de vida por controlador (las suscripciones se siguen acumulando); (b)
+    una suscripción por página y un `Set` de vistas montadas, el patrón del propio fabricante en
+    `key_pin_desk.js:243-262` (bandera `listening`), que sigue usando `subscribe`; (c) `useBus` con
+    `"notification"`, que cambia de canal. Elegida la (b) (decisión 224);
+  - laboratorio: ningún test de `seges_pruebas_3996` carga este JS ni abre Autorizaciones en un navegador
+    (`test_bus_17.py` prueba el emisor del servidor, caso 20). Sigue en 3 F.
+- **«(staging)» en la tabla de la sección 3:** viene de la decisión 82 (la reproducción manual, a la lista del
+  staging). Lo que solo se puede comprobar allí es el bus real de extremo a extremo (`_sendone` → `bus.bus` →
+  websocket → `SharedWorker` → pestaña; en los tests el bus no reparte solo, `bus/tests/common.py:113-117`), un plan
+  creado por un agente con proveedor real (decisión 122) y dos usuarios, el formulario sucio y las pestañas. La lógica
+  del cliente (qué controladores siguen suscritos y si llaman a `reload`) sí se reproduce en Chrome en el laboratorio,
+  con un test que distingue R17 del parche: por eso la decisión 223 supera a la 82 en lo automatizable.
+- **Paso 0 de la parte 1** (solo lectura): HEAD `ea285cc`, árbol limpio; huella del laboratorio `b5e46c60…`;
+  `odoo-dev 17 estado` (BD `lab_pns_ai_3996_17`, `CONF_HASH=c5c7138b608673bb`, no neutralizada) y `bd-lista` sin
+  `test_…`. Las tres comprobaciones, sin contradicciones:
+  - a: en `pns_*/static`, el otro oyente de `pns_safe_plan` es el del Chatboo (`chatboo_app.js:468`), en el `setup`
+    de `ChatbooApp`, que solo se monta al abrir el chat (`chatboo_overlay.xml:5`, `t-if="state.chatMounted"`;
+    `chatboo_overlay.js:119-123`); el systray solo escucha `pns_chatboo_sync` (`chatboo_systray.js:51`) y el core,
+    ninguno de este tipo. Al cargar `/web` no hay oyentes de `pns_safe_plan`. El test toma la línea base al instalar
+    su envoltorio, con el cliente ya cargado, y exige con un `[SETUP]` que el chat no esté montado;
+  - b: ir a otro menú, abrir un registro desde la lista (`switchView`, `action_service.js:1353`) y volver por
+    breadcrumbs (`restore`, `:1392`) pasan por `_updateUI`, que lanza `ACTION_MANAGER:UPDATE` con un `id` nuevo
+    (`:868-874`): con el `t-key`, el controlador anterior se desmonta. Con `target: "new"` la acción se añade como
+    diálogo y vuelve sin tocar el contenedor (`:795-822`): la lista de debajo sigue montada y recarga (como en R17);
+    una acción principal nueva cierra los diálogos (`dialog.closeAll()`, `:873`). Ningún caso deja una vista de
+    Autorizaciones en pantalla sin montar ni montada fuera de pantalla;
+  - c: `_bindSafePlanBus` se llama, síncrona, dentro del `setup()` de los dos `pnsPatch` (`:45-57`); `onMounted` y
+    `onWillUnmount` usan `getCurrent()`, que lanza «No active component» fuera de `setup` (`owl.js:2393-2397`,
+    `:2783-2802`).
+
+| Efecto | Dónde | Tratamiento |
+|---|---|---|
+| Recarga de la página | acción cliente `reload` (`client_actions.js:79`) | sustituida por un contador (`force: true`) |
+| Bus y websocket | `_sendone`, `bus.bus`, `SharedWorker` | no se usan: `dispatchEvent` en el bus interno capturado |
+| Datos | `admin` en `group_ai_admin`, en el cursor del test | sin `rollback` ni `commit`; sin `write` heredado |
+| Red y proveedor | ninguno | — |
+| `mock` | ninguno en Python | la 182 no aplica |
+
+- **Archivos:**
+  - código (`[FIX]`, 1): `pns_ai_mcp/static/src/js/safe_operation_action_buttons.js`;
+  - tests (`[ADD]`, 2): `pns_ai_mcp/tests/test_seges_safe_plan_views.py` (nuevo) y `tests/__init__.py`, con el
+    bloque de T9 al final.
+
+| Archivo | Líneas | sha256 |
+|---|---|---|
+| `.../js/safe_operation_action_buttons.js` | 95 | `94fe7c26bc9006da3d54242e32dfd79402bcdca4375b064e48a035012cebb63a` |
+| `tests/test_seges_safe_plan_views.py` | 207 | `f272757995de854f17d5ae9abf5056ff0d2752337910519fba7bb8f10101e946` |
+| `tests/__init__.py` | 75 | `0a1f374aeb745ee14a926395fcf09356e91bb212330356e5e67b90f93751a530` |
+
+- **Cambios en el código** (sin diff de la 14; 2 marcadores; líneas nuevas de hasta 80 caracteres, sin `%`):
+  - `import { onMounted, onWillUnmount } from "@odoo/owl";` en una línea aparte, con su marcador, sin tocar la del
+    fabricante;
+  - antes de `_bindSafePlanBus`, el marcador con el motivo y el estado del módulo: `segesSafePlanViews` (`Set`) y
+    `segesSafePlanListening`;
+  - en `_bindSafePlanBus`, tras `_isSafePlanView`: `onMounted` añade el controlador al `Set` y `onWillUnmount` lo
+    quita; la primera vez se suscribe a `pns_safe_plan` y el callback recarga una sola vez, con la primera vista
+    montada, si hay alguna. `_isSafePlanView`, `_reloadSafePlanView`, los `pnsPatch` y el menú de engranaje, sin
+    cambios.
+- **Cambios en los tests** (etiqueta `seges_t9`; en la 14 no hay test de esta corrección; ninguno copiado del
+  laboratorio, decisión 117):
+  - `test_seges_safe_plan_views.py`: `TestSegesSafePlanViews` (`HttpCase`), 3 casos `browser_js` sobre `/web`, cada
+    uno en una página nueva. `setUp` pone a `admin` en `group_ai_admin` (el menú de Autorizaciones);
+  - mecanismo: con el cliente ya cargado y el chat sin montar (`[SETUP]`), el test envuelve
+    `EventTarget.prototype.addEventListener` para contar los oyentes de `"pns_safe_plan"` y capturar el bus interno
+    al que los añade `subscribe`; el aviso se simula con `dispatchEvent(new CustomEvent("pns_safe_plan", …))` en ese
+    bus, que es lo que hace `handleMessage` (`bus_service.js:73`); la acción `reload` se sustituye por un contador en
+    `registry.category("actions")`; la línea base de oyentes se toma antes de abrir Autorizaciones. La navegación,
+    con `doAction` de `pns_ai_mcp.action_ai_safe_operation_admin` y `base.action_partner_form`;
+  - casos: `test_reloads_while_on_screen` (`[CHECK]`: con Autorizaciones en pantalla, 1 recarga);
+    `test_no_reload_after_leaving` (`[HYPOTHESIS]`: tras ir a Contactos, 0 recargas); `test_one_subscription_per_page`
+    (`[HYPOTHESIS]`: Autorizaciones, Contactos y Autorizaciones añaden 1 oyente y el aviso da 1 recarga);
+  - cada fallo empieza por su etiqueta (`[CHECK]`, `[HYPOTHESIS]`, `[SETUP]` o `[ERROR]`); sin `cr.rollback()` ni
+    `cr.commit()` sobre el cursor del test y sin `assertRaises`.
+- **`odoo-dev 17 actualizar pns_ai_mcp`** (decisión 227; log `actualizar-20261129-214854.log`): «RESULTADO: OK», 0
+  bloqueantes y 0 `ERROR`. Cinco WARNING del fabricante (etiquetas repetidas en `ai.log` y `ai.trusted.action`, y
+  «skip retired unlink»). El servidor web se reinicia.
+- **Baterías** (desde el laboratorio):
+  - tres módulos (log `tests-20261129-215016.log`): `0 failed, 0 error(s) of 594 tests`, «RESULTADO: OK», 0 `ERROR`.
+    Omitidos (19): los mismos de T8 (`diff`). Los 3 casos nuevos se ejecutan en Chrome 158 («test successful»),
+    ninguno omitido;
+  - `seges_pruebas_3996` (log `tests-20261129-215611.log`): `3 failed, 0 error(s) of 56 tests`
+    (`test_chat_before_odoo`, en `[SETUP]`, `test_t3_marks_checked_on_save` y `test_t2b_no_chat_controls`); el
+    extracto de los `FAIL` (195 líneas, sin marcas de tiempo) es idéntico al de T8 (`tests-20261129-210805.log`).
+- **Por archivo:**
+
+| Archivo | Parche | Casos de T9 | Verdes |
+|---|---|---|---|
+| `test_seges_safe_plan_views.py` | 47 | 3 | 3 |
+| **Total T9** | | **3 nuevos** | **3** |
+
+- **Neutralización** (decisión 141), con la batería de `pns_ai_mcp` (479 tests); copia previa en el scratchpad, F
+  previstas escritas antes de ejecutarla, la batería solo si el archivo tenía el sha256 de R17 (`606fddf3…`) y
+  sha256 comprobado al restaurar (`94fe7c26…`). Da exactamente las F previstas y 0 E; las líneas `ERROR` son solo
+  las de sus F y la del resumen (decisión 152).
+
+| N | Qué se quita | F previstas | F obtenidas | Log |
+|---|---|---|---|---|
+| N47 | vuelve el JS de R17 | 2 | 2 | `tests-20261129-215957.log` |
+
+  - `test_no_reload_after_leaving`: «[HYPOTHESIS] Authorizations closed: 1 reloads from another menu, expected 0»;
+  - `test_one_subscription_per_page`: «[HYPOTHESIS] opening Authorizations twice added 2 pns_safe_plan listeners,
+    expected 1»;
+  - `test_reloads_while_on_screen` (`[CHECK]`), en verde;
+  - nada real ejecutado: ni recarga, ni servidor de bus, ni red.
+- **Secretos en los logs:** no aplica; los tests no usan textos de prueba con secreto.
+- **Línea base para T10:** tres módulos, `0 failed, 0 error(s) of 594 tests`, 19 omitidos, «RESULTADO: OK»
+  (`tests-20261129-215016.log`); `seges_pruebas_3996`, `3 failed, 0 error(s) of 56 tests`
+  (`tests-20261129-215611.log`): los 2 `[HYPOTHESIS]` de T10 y el `[SETUP]` de la 202. La batería de `pns_ai_mcp`
+  sola tiene 479 tests.
+- **Lint** (`python3 ~/.claude/hooks/odoo_lint.py --revisar pns_ai_mcp/`): 0 incidencias nuevas; 2 preexistentes en
+  `tests/__init__.py`; el archivo nuevo, 0. El lint no revisa JS: con `awk`, las líneas nuevas del JS llegan a 80
+  caracteres y ninguna lleva `%` (las 78, 87 y 94, del fabricante, pasan de 88 y no cambian). El aviso OWL005 del
+  IDE en `onMounted` y `onWillUnmount` se deja (decisión 228).
+- **Entorno:** comprobado antes y después. `odoo-dev 17 estado` igual (BD `lab_pns_ai_3996_17`,
+  `CONF_HASH=c5c7138b608673bb`, no neutralizada; solo cambia el tiempo del contenedor web, que `actualizar` reinició)
+  y `bd-lista` sin `test_…`. Huella de los `.py` de `seges_pruebas_3996`, `b5e46c60…`, igual antes y después. La BD
+  del laboratorio queda con el código de T9 (decisión 227).
+- **Registro:** en `docs/pendiente/parches_pns_ai.md`, la fila 47 (`F1-8`) de «Correcciones de la fase 1»,
+  «Validado en el laboratorio» con `d7769a9` (decisión 226); las pendientes, desde el 48.
+- **Commits** (los hace Sergio): `[FIX]` `d7769a9` («[FIX] pns_ai_mcp: parche 47 en la 17 (F1-8) (T9)»); `[ADD]`
+  `117013c` («[ADD] pns_ai_mcp: tests de Seges del parche 47 en la 17 (T9)»); `[DOC]`, el de este registro.
+- **Erratas** (como la 144; no se reescribe): la tabla de la sección 3 da «2 F» para el laboratorio tras T9; son 3,
+  por el `[SETUP]` de `test_chat_before_odoo` (consecuencia de la 202).
+- **Para el staging** (decisión 150; se actualiza `pns_ai_mcp`). Cómo detectar una recarga: en la consola del
+  navegador, antes de cada aviso, `window.__segesT9 = 1`; después, `typeof window.__segesT9` da `"undefined"` si la
+  página se ha recargado. Preparación: el usuario A, AI Administrator; el usuario B, con agente y proveedor real (o un
+  segundo AI Administrator). El aviso: B pide a su agente una escritura que cree un plan (con proveedor) o cancela un
+  plan pendiente desde Autorizaciones (sin proveedor):
+  1. A en IA → Seguridad → Autorizaciones; B lanza el aviso: la lista de A se recarga y muestra el plan o su estado
+     (el comportamiento del fabricante);
+  2. A abre Autorizaciones, va a Contactos y empieza a editar un contacto sin guardar; B lanza el aviso: ni recarga
+     ni aviso de salir, y el contacto sigue sin guardar (su registro de cambios no se mueve). Antes del parche, la
+     página se recargaba y el contacto se guardaba solo;
+  3. A entra y sale de Autorizaciones tres veces y vuelve a ella; B lanza el aviso: una sola recarga (en la pestaña
+     Red, un solo documento `/web?reload=…`);
+  4. A abre un plan desde la lista (su formulario); B lanza el aviso: el formulario se recarga;
+  5. dos pestañas de A, una en Autorizaciones y otra en Ventas: solo se recarga la primera;
+  6. con el Chatboo abierto, la tarjeta del plan sigue actualizándose (otro camino, `chatboo_app.js:468`, sin
+     cambios);
+  7. sin errores en la consola al abrir y cerrar Autorizaciones.
+- **Para las tandas siguientes:**
+  - el `unsubscribe` muerto de `chatboo_app.js:469-474` (decisión 85 de la fase 1): con la regla de los menores, solo
+    se corrige si T10 toca ese archivo (T10 incluye `chatboo_app.js`); su suscripción a `pns_safe_plan` no recarga,
+    pero se acumula igual que la de F1-8;
+  - los 3 tests de T9 son `browser_js`: sin Chrome se omiten, y la batería de los tres módulos daría 25 omitidos (los
+    19, los 3 de T6 y estos 3);
   - el objetivo del laboratorio al final de T10 sigue en 1 F, el `[SETUP]` de `test_chat_before_odoo` (decisión
     202).
