@@ -15,7 +15,8 @@ import logging
 import time
 
 from odoo import http, _
-from odoo.exceptions import AccessError, UserError
+# Seges: parche 46 (str(e), seguridad). Ver docs/pendiente/parches_pns_ai.md
+from odoo.exceptions import AccessError, RedirectWarning, UserError
 from odoo.http import request, Response
 
 from ..utils.chatboo_access import user_has_chatboo_access
@@ -49,6 +50,24 @@ class ChatbooController(http.Controller):
     def _chatboo_failed(self):
         """A fixed sentence. The exception stays in the log."""
         return _('Chatboo could not complete that request.')
+
+    # Seges: parche 46 (str(e), seguridad). Ver docs/pendiente/parches_pns_ai.md
+    def _seges_error_text(self, exc):
+        """What the client may read of ``exc``.
+
+        A UserError (AccessError, ValidationError, MissingError and
+        AccessDenied are UserError) or a RedirectWarning keeps its message,
+        as the core does on type='http' routes (odoo/http.py:2155-2159).
+        Anything else may carry SQL, paths or other records: the fixed
+        sentence, and the traceback stays in the log.
+        """
+        if isinstance(exc, (UserError, RedirectWarning)) and exc.args:
+            return str(exc.args[0])
+        _logger.warning(
+            "Chatboo: %s hidden from the client", type(exc).__name__,
+            exc_info=exc,
+        )
+        return self._chatboo_failed()
 
     def _chatboo_skill_ctx(self, session_id=None):
         if not session_id:
@@ -225,7 +244,8 @@ class ChatbooController(http.Controller):
             return out
         except Exception as e:
             _logger.error("Chatboo prefs: %s", e)
-            return {'status': 'error', 'message': str(e)}
+            # Seges: parche 46 (str(e), seguridad). Ver docs/pendiente/parches_pns_ai.md
+            return {'status': 'error', 'message': self._seges_error_text(e)}
 
     @http.route('/chatboo/test_connection', type=JSON_ROUTE_TYPE, auth='user')
     def test_connection(self):
@@ -249,11 +269,17 @@ class ChatbooController(http.Controller):
                     }
                 return {'status': 'error', 'title': 'Connection Test Failed', 'message': 'Unexpected response from provider'}
             except Exception as test_error:
-                error_msg = getattr(test_error, 'name', None) or str(test_error)
+                # Seges: parche 46 (str(e), seguridad).
+                # Ver docs/pendiente/parches_pns_ai.md
+                error_msg = self._seges_error_text(test_error)
                 return {'status': 'error', 'title': 'Connection Test Failed', 'message': error_msg}
         except Exception as e:
             _logger.error("Chatboo Test Connection Error: %s", e)
-            return {'status': 'error', 'title': 'Connection Test Failed', 'message': str(e)}
+            # Seges: parche 46 (str(e), seguridad). Ver docs/pendiente/parches_pns_ai.md
+            return {
+                'status': 'error', 'title': 'Connection Test Failed',
+                'message': self._seges_error_text(e),
+            }
 
     # ──────────────────────────── Sessions / history ────────────────────────────
 
@@ -278,7 +304,8 @@ class ChatbooController(http.Controller):
             }
         except Exception as e:
             _logger.error("Error listing sessions: %s", e)
-            return {'status': 'error', 'message': str(e)}
+            # Seges: parche 46 (str(e), seguridad). Ver docs/pendiente/parches_pns_ai.md
+            return {'status': 'error', 'message': self._seges_error_text(e)}
 
     @http.route('/chatboo/sessions/create', type=JSON_ROUTE_TYPE, auth='user')
     def create_session(self, name=None):
@@ -305,7 +332,8 @@ class ChatbooController(http.Controller):
             }
         except Exception as e:
             _logger.error("Error creating session: %s", e)
-            return {'status': 'error', 'message': str(e)}
+            # Seges: parche 46 (str(e), seguridad). Ver docs/pendiente/parches_pns_ai.md
+            return {'status': 'error', 'message': self._seges_error_text(e)}
 
     @http.route('/chatboo/sessions/load', type=JSON_ROUTE_TYPE, auth='user')
     def load_session(self, session_id):
@@ -328,7 +356,8 @@ class ChatbooController(http.Controller):
             }
         except Exception as e:
             _logger.error("Error loading session: %s", e)
-            return {'status': 'error', 'message': str(e)}
+            # Seges: parche 46 (str(e), seguridad). Ver docs/pendiente/parches_pns_ai.md
+            return {'status': 'error', 'message': self._seges_error_text(e)}
 
     @http.route('/chatboo/sessions/fulfill_export', type=JSON_ROUTE_TYPE, auth='user')
     def fulfill_export(self, session_id, filename, mimetype, datas, kind=None):
@@ -350,7 +379,8 @@ class ChatbooController(http.Controller):
             return {'status': 'ok', 'chip': chip}
         except Exception as e:
             _logger.error("Error fulfilling export %s: %s", session_id, e)
-            return {'status': 'error', 'message': str(e)}
+            # Seges: parche 46 (str(e), seguridad). Ver docs/pendiente/parches_pns_ai.md
+            return {'status': 'error', 'message': self._seges_error_text(e)}
 
     @http.route('/chatboo/canvas/build', type=JSON_ROUTE_TYPE, auth='user')
     def canvas_build(self, session_id, tables=None, question=None, title=None, msg_index=None):
@@ -422,7 +452,8 @@ class ChatbooController(http.Controller):
             )
         except Exception as e:
             _logger.error("Error building Excel: %s", e)
-            return {'status': 'error', 'message': str(e)}
+            # Seges: parche 46 (str(e), seguridad). Ver docs/pendiente/parches_pns_ai.md
+            return {'status': 'error', 'message': self._seges_error_text(e)}
         if not payload:
             return {'status': 'error', 'message': 'Could not build Excel'}
         payload['status'] = 'ok'
@@ -462,7 +493,8 @@ class ChatbooController(http.Controller):
             return {'status': 'ok'}
         except Exception as e:
             _logger.error("Error saving session %s: %s", session_id, e)
-            return {'status': 'error', 'message': str(e)}
+            # Seges: parche 46 (str(e), seguridad). Ver docs/pendiente/parches_pns_ai.md
+            return {'status': 'error', 'message': self._seges_error_text(e)}
 
     @http.route('/chatboo/sessions/rename', type=JSON_ROUTE_TYPE, auth='user')
     def rename_session(self, session_id, new_name):
@@ -478,7 +510,8 @@ class ChatbooController(http.Controller):
             return {'status': 'ok', 'new_name': session.name}
         except Exception as e:
             _logger.error("Error renaming session %s: %s", session_id, e)
-            return {'status': 'error', 'message': str(e)}
+            # Seges: parche 46 (str(e), seguridad). Ver docs/pendiente/parches_pns_ai.md
+            return {'status': 'error', 'message': self._seges_error_text(e)}
 
     @http.route('/chatboo/sessions/delete', type=JSON_ROUTE_TYPE, auth='user')
     def delete_session(self, session_id):
@@ -492,7 +525,8 @@ class ChatbooController(http.Controller):
             return {'status': 'ok'}
         except Exception as e:
             _logger.error("Error deleting session: %s", e)
-            return {'status': 'error', 'message': str(e)}
+            # Seges: parche 46 (str(e), seguridad). Ver docs/pendiente/parches_pns_ai.md
+            return {'status': 'error', 'message': self._seges_error_text(e)}
 
     @http.route('/chatboo/sessions/bulk_delete', type=JSON_ROUTE_TYPE, auth='user')
     def bulk_delete_sessions(self, session_ids):
@@ -517,7 +551,8 @@ class ChatbooController(http.Controller):
             return {'status': 'ok', 'deleted_count': count}
         except Exception as e:
             _logger.error("Error bulk deleting sessions: %s", e)
-            return {'status': 'error', 'message': str(e)}
+            # Seges: parche 46 (str(e), seguridad). Ver docs/pendiente/parches_pns_ai.md
+            return {'status': 'error', 'message': self._seges_error_text(e)}
 
     @http.route('/chatboo/dismiss_messages', type=JSON_ROUTE_TYPE, auth='user')
     def dismiss_messages(self):
@@ -590,7 +625,11 @@ class ChatbooController(http.Controller):
             return {'status': 'ok', 'pending': pending, 'running': running}
         except Exception as e:
             _logger.debug("Chatboo async_poll: %s", e)
-            return {'status': 'error', 'message': str(e), 'pending': [], 'running': []}
+            # Seges: parche 46 (str(e), seguridad). Ver docs/pendiente/parches_pns_ai.md
+            return {
+                'status': 'error', 'message': self._seges_error_text(e),
+                'pending': [], 'running': [],
+            }
 
     @http.route('/chatboo/async/cancel', type=JSON_ROUTE_TYPE, auth='user')
     def async_cancel(self, request_id=None, session_id=None):
@@ -616,7 +655,11 @@ class ChatbooController(http.Controller):
             return {'status': 'ok', 'cancelled': ok, 'request_id': job.id}
         except Exception as e:
             _logger.debug("Chatboo async_cancel: %s", e)
-            return {'status': 'error', 'error': str(e), 'cancelled': False}
+            # Seges: parche 46 (str(e), seguridad). Ver docs/pendiente/parches_pns_ai.md
+            return {
+                'status': 'error', 'error': self._seges_error_text(e),
+                'cancelled': False,
+            }
 
     @http.route('/chatboo/skills/list', type=JSON_ROUTE_TYPE, auth='user')
     def skills_list(self, **kwargs):
@@ -642,7 +685,11 @@ class ChatbooController(http.Controller):
             }
         except Exception as e:
             _logger.error("Chatboo skills_list: %s", e)
-            return {'status': 'error', 'message': str(e), 'skills': []}
+            # Seges: parche 46 (str(e), seguridad). Ver docs/pendiente/parches_pns_ai.md
+            return {
+                'status': 'error', 'message': self._seges_error_text(e),
+                'skills': [],
+            }
 
     @http.route('/chatboo/create-skill', type=JSON_ROUTE_TYPE, auth='user')
     def create_skill(self, session_id, skill_code=None, turn_id=None,
@@ -669,7 +716,8 @@ class ChatbooController(http.Controller):
             return {'status': 'error', 'message': str(e)}
         except Exception as e:
             _logger.exception("Chatboo create_skill: %s", e)
-            return {'status': 'error', 'message': str(e)}
+            # Seges: parche 46 (str(e), seguridad). Ver docs/pendiente/parches_pns_ai.md
+            return {'status': 'error', 'message': self._seges_error_text(e)}
 
     @http.route('/chatboo/delete-skill', type=JSON_ROUTE_TYPE, auth='user')
     def delete_skill(self, skill_code=None, session_id=None):
@@ -685,7 +733,8 @@ class ChatbooController(http.Controller):
             return {'status': 'error', 'message': str(e)}
         except Exception as e:
             _logger.exception("Chatboo delete_skill: %s", e)
-            return {'status': 'error', 'message': str(e)}
+            # Seges: parche 46 (str(e), seguridad). Ver docs/pendiente/parches_pns_ai.md
+            return {'status': 'error', 'message': self._seges_error_text(e)}
 
     @http.route('/chatboo/rename-skill', type=JSON_ROUTE_TYPE, auth='user')
     def rename_skill(self, old_code=None, new_code=None, session_id=None):
@@ -703,7 +752,8 @@ class ChatbooController(http.Controller):
             return {'status': 'error', 'message': str(e)}
         except Exception as e:
             _logger.exception("Chatboo rename_skill: %s", e)
-            return {'status': 'error', 'message': str(e)}
+            # Seges: parche 46 (str(e), seguridad). Ver docs/pendiente/parches_pns_ai.md
+            return {'status': 'error', 'message': self._seges_error_text(e)}
 
     @http.route('/chatboo/edit-skill', type=JSON_ROUTE_TYPE, auth='user')
     def edit_skill(self, session_id, token=None, param_prose=None):
@@ -727,7 +777,8 @@ class ChatbooController(http.Controller):
             return {'status': 'error', 'message': str(e)}
         except Exception as e:
             _logger.exception("Chatboo edit_skill: %s", e)
-            return {'status': 'error', 'message': str(e)}
+            # Seges: parche 46 (str(e), seguridad). Ver docs/pendiente/parches_pns_ai.md
+            return {'status': 'error', 'message': self._seges_error_text(e)}
 
     @http.route('/chatboo/open-form', type=JSON_ROUTE_TYPE, auth='user')
     def open_form(self, action=None, model=None, res_id=None, values=None):
@@ -764,9 +815,16 @@ class ChatbooController(http.Controller):
                 agent_code = request.env['ai.agent'].resolve_inference_agent_code(
                     CHATBOO_AGENT_CODE,
                 )
-                providers = request.env['ai.execution.engine'].get_providers_for_agent(
-                    agent_code, need='conversation',
-                )
+                engine = request.env['ai.execution.engine']
+                # Seges: parche 45 (F1-7, seguridad).
+                # Ver docs/pendiente/parches_pns_ai.md
+                # Without a chain the engine falls back to every active provider,
+                # read in sudo: the picker lists none (PNS-71, as in 3.1.973).
+                # The turn still resolves as before (no provider_id).
+                if engine.get_failovers(agent_code):
+                    providers = engine.get_providers_for_agent(
+                        agent_code, need='conversation',
+                    )
             except UserError:
                 pass
             except Exception:
