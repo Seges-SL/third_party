@@ -50,7 +50,9 @@
   de 56. T8 hecha (29/11/2026): parches 45 (F1-7) y 46 (`str(e)`), validados en el laboratorio (`[FIX]` `63a6882`
   y `[ADD]` `5248c25`); línea base, 0 F y 0 E de 591; laboratorio, 3 F de 56. T9 hecha (29/11/2026): parche 47
   (F1-8), validado en el laboratorio (`[FIX]` `d7769a9` y `[ADD]` `117013c`); línea base, 0 F y 0 E de 594;
-  laboratorio, 3 F de 56. Sigue la tanda T10.
+  laboratorio, 3 F de 56. T10 se parte en T10a (servidor) y T10b (cliente). T10a hecha (30/11/2026): parches 48
+  (F1-11) y 49 (F1-12), validados en el laboratorio (`[FIX]` `5c1ec57` y `[ADD]` `1d4956c`; el código del 48 entró
+  en el `[ADD]`, decisión 239); línea base, 0 F y 0 E de 604; laboratorio, 2 F de 56. Sigue la tanda T10b.
 
 ## Decisiones (Sergio, 22 y 23/11/2026)
 

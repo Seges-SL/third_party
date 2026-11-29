@@ -248,6 +248,30 @@
   - **228.** El aviso OWL005 de la extensión `mvintg.owl-lsp` del IDE en las dos líneas de `onMounted` y
     `onWillUnmount` se deja así: es una regla estática por nombre de función; en ejecución la llamada es válida
     (comprobación 0.c, `getCurrent()` en `owl.js`) y el lint del kit no la marca.
+- **Decisiones de Sergio en T10a (29 y 30/11/2026):**
+  - **229.** T10 se parte: T10a (servidor: F1-11 y F1-12) ahora; T10b (cliente: F1-9 y F1-10) después. Secciones 16 y
+    17 de este documento.
+  - **230.** Numeración por el orden de las tandas (decisión 120): 48 F1-11, 49 F1-12, 50 F1-9 y 51 F1-10 (si lleva
+    código).
+  - **231.** F1-12, opción (a): solo `safe_plan_describe.py`, con la comprobación antes de `placed_label`.
+    `ack_record_card`, en el paso 0.d.
+  - **232.** El menor de los chips sin adjunto, dentro del 48 (F1-11), con el paso 0.c.
+  - **233.** En la tarjeta, `#id` tanto si el registro no existe como si no se puede leer.
+  - **234.** Se autoriza `odoo-dev 17 actualizar pns_ai_chatboo,pns_ai_mcp` en el laboratorio (`lab_pns_ai_3996_17`).
+  - **235.** D3, D6 y D8 (F1-10, los menores de `chatboo_app.js` y el destino de lo que queda fuera) se deciden al
+    empezar T10b. En T10a no se toca ningún JS.
+  - **236.** `ack_record_card.py:52` (`placed_label` con `sudo` sobre los Many2one del registro que el plan acaba de
+    crear o copiar) es un resto de la misma causa que F1-12: puede enseñar el nombre y la dirección de un destino que
+    el usuario no puede leer (en la 17, escribir un Many2one no exige leer el destino). No se amplía T10a (decisión
+    231); se decide al cerrar la fase 2, con prioridad.
+  - **237.** Corrección de `test_targets_unreadable_by_id` y `test_many2one_unreadable_no_address` (las líneas se
+    unen antes de comprobar): error de adaptación del test, no del parche (como la 133, la 135 y la 215).
+  - **238.** `_seges_readable_ids` va sin `except Exception`: el hook de lint lo rechazó (W0718), y
+    `check_access_rights(..., raise_exception=False)` no lanza con los enteros que recibe.
+  - **239.** En T10a, `chatboo_session.py` (código del parche 48) entró en el commit `[ADD]` `1d4956c` y no en el
+    `[FIX]` `5c1ec57`, que solo lleva `safe_plan_describe.py` (parche 49), aunque su mensaje diga «parches 48 y 49».
+    El árbol de HEAD es el correcto. Los commits no se rehacen (como la 139): el registro apunta, para cada parche, al
+    commit que contiene su código.
 
 ## 1. Alcance
 
@@ -479,7 +503,8 @@
 | T7 | hecha (28/11/2026): 0 F y 0 E de 584 tests, 19 omitidos; laboratorio, 3 F de 56; parches 42, 43 y 44 y la 185 |
 | T8 | hecha (29/11/2026): 0 F y 0 E de 591 tests, 19 omitidos; laboratorio, 3 F de 56; parches 45 y 46 |
 | T9 | hecha (29/11/2026): 0 F y 0 E de 594 tests, 19 omitidos; laboratorio, 3 F de 56; parche 47 |
-| T10 | pendiente (la siguiente) |
+| T10a | hecha (30/11/2026): 0 F y 0 E de 604 tests, 19 omitidos; laboratorio, 2 F de 56; parches 48 y 49 |
+| T10b | pendiente (la siguiente; decisión 229) |
 
 ## 5. T0: tests de no regresión, registro y `CLAUDE.md`
 
@@ -2323,3 +2348,193 @@
     19, los 3 de T6 y estos 3);
   - el objetivo del laboratorio al final de T10 sigue en 1 F, el `[SETUP]` de `test_chat_before_odoo` (decisión
     202).
+
+## 16. T10a: parches 48 y 49 (F1-11 y F1-12)
+
+- **Fecha:** 29/11/2026 (fase 1 de T10 y parte 1 de la fase 2) y 30/11/2026 (neutralización N49 y parte 2). Partida:
+  HEAD `df7228c` («[DOC] pns_ai 17: registro de la tanda T9 (parche 47) (fase 2)»), sin cambios locales. Los 7 JS de
+  T10, `record_marks.py` y `safe_plan_describe.py` siguen como en R17 (`git diff --stat 3aac623`);
+  `chatboo_session.py`, `chatboo.py` y `safe_operation.py` los tocaron T1 a T8.
+- **Fase 1 de T10** (solo lectura, 29/11/2026). Las citas del core son del contenedor del laboratorio
+  (`/usr/lib/python3/dist-packages/odoo`, Odoo 17.0-20260908); las del módulo, de HEAD. Sin diff de la 14: son
+  correcciones de la fase 1 de la 17 (fase 1, secciones 5, 7 y 8):
+  - **por qué se parte T10 (decisión 229):** el punto de partida de F1-9 y F1-10 (fase 1, `:1062-1072`: que el
+    contenido del asistente no lleve los `id`, las clases ni los `data-*` de los mandos) choca con que los mandos
+    legítimos los escribe el servidor en la misma cadena que el modelo: `o_ai_namelink`
+    (`pns_ai_mcp/utils/relaxaicode_render_columns.py:311-316`), `o_ai_cell_copy` con `data-copy-text`
+    (`relaxaicode_render_geo.py:124-125`) y `o_ai_svg_card` con `data-ai-card` (`relaxaicode_render_cards.py:271-287`).
+    La respuesta final mezcla la prosa del modelo y los bloques de las herramientas (`engine_direct_delivery.py:74-96`;
+    `_formatContent` acepta HTML crudo, `chatboo_formatters.js:1120-1128`) y todo se pinta con `ChatbooHtmlRenderer`
+    a través de `sanitizeHtml` (`chatboo_app.js:100-131`; `chatboo_app.xml:223` y `:340`). Quitar esos marcadores en
+    el saneador (lo que pide T2b) rompería las tarjetas, los botones de copiar y las marcas de filas legítimas; el
+    diseño de F1-10 queda para T10b (decisión 235). El servidor (F1-11 y F1-12) tiene el diseño cerrado y riesgo bajo;
+  - **F1-11 en el servidor:** `/chatboo/stream` (`auth='user'`, `pns_ai_chatboo/controllers/chatboo.py:846`) llama a
+    `session.remember_marks(data.get('refs'))` (`:894`) con la sesión del usuario (`_own_session`, `:120-127`);
+    `remember_marks` (`models/chatboo_session.py:1489-1498` antes de T10a) guarda lo que devuelve `clean_marks`, que
+    solo mira el tipo (`pns_ai_mcp/utils/record_marks.py:34-61`). Además, `drop_unverified_record_links` deja pasar
+    cualquier `<a class="o_ai_namelink">` (`record_linkify.py:111-114`). La corrección filtra en `remember_marks` por
+    existencia, ACL y reglas, con `check_access_rights` (`odoo/models.py:4139`), `exists()` (`:5620`) y
+    `_filter_access_rules` (`:4186-4210`, SQL; en `su` devuelve todo, de ahí `env(su=False)`). No se filtra por el
+    conjunto de datos del turno: `narrow_rows` acepta a propósito marcas que ya no están en él
+    (`record_marks.py:105-110`);
+  - **F1-12, con el segundo camino:** `_names_for` lee en `sudo` (`controllers/safe_plan_describe.py:82-91`) y, en un
+    Many2one, `_describe_value` llama antes a `placed_label` (`:137-143`), que también lee en `sudo`, con la dirección
+    (`utils/record_label.py:47`). Corregir solo `_names_for` dejaba abierto ese camino. Opción (a) (decisión 231): la
+    comprobación va en `safe_plan_describe.py`, antes de `placed_label`; `record_label.py` no se toca;
+  - **menores** (regla de los menores, decisiones 85, 86, 88 y 111; fase 1, `:1186-1197`): en T10a entra el de los
+    chips sin adjunto (`_claim_turn_file_chips`, `chatboo_session.py:470-502`), dentro del 48 (decisión 232); los de
+    `chatboo_app.js` (`unsubscribe` muerto, `esc` de reserva y `chatboo_provider_id`), con F1-9 en T10b si se toca ese
+    archivo (decisión 235); fuera, como inventario: F1-1, F1-3, F1-4 (decisión 115), F1-5, el `name_get()` de
+    `record_label.py:35` (no se toca, decisión 231), el `localStorage` de los otros 4 JS y X14 (`chatboo_app.xml`).
+    Las notas de PNS-84, al staging. El destino final de lo que queda fuera se decide en T10b (decisión 235).
+- **Paso 0 de la parte 1** (solo lectura): HEAD `df7228c`, árbol limpio; huella del laboratorio `b5e46c60…`;
+  `odoo-dev 17 estado` (BD `lab_pns_ai_3996_17`, `CONF_HASH=c5c7138b608673bb`, no neutralizada) y `bd-lista` sin
+  `test_…`. Las cuatro comprobaciones, sin contradicciones con el diseño:
+  - a: `remember_marks` corre como el usuario: la sesión sale de `request.env` (`_own_session` o `Session.create`,
+    `chatboo.py:885-888`), sin `sudo` ni `update_env` entre `:856` y `:894`; `self.env(su=False)` conserva el `uid`;
+  - b: el `env` que llega a `describe_safe_plan` es el del usuario del plan, con `su=False`: por HTTP MCP,
+    `get_env_for_operation` devuelve `request.env(user=request.mcp_user_id)` (`controllers/controller_helpers.py`,
+    `:115-138`; con `user=`, `Environment.__call__` pone `su=False`, `odoo/api.py`); en el Chatboo, el hilo abre
+    `api.Environment(cr, uid, context)` con el `uid` del que pregunta (`pns_ai_chatboo/models/chatboo_job.py:186` y
+    `:206`), el motor usa ese `env` (`chatboo_async_request.py:394-420`) y `DummyController` lo devuelve tal cual
+    (`pns_ai_mcp/utils/engine_tool_run.py:21-26` y `:362-367`). El plan se guarda con `user_id = env.uid`
+    (`safe_plan.py:276-277`): `env(su=False)` es el usuario que mira la tarjeta. Nota: los AI Administrators que ven
+    el plan en Autorizaciones leen la descripción ya escrita con los permisos del dueño;
+  - c: emisores de chips de los cinco llamadores de `_claim_turn_file_chips` (`chatboo_async_request.py:1096` y
+    `:1250`; `chatboo_session.py:424`, `:468` y `:578`): adjuntos (`persist_turn_file` →
+    `/pns_ai_mcp/session_file/<id>…`, `session_download.py:86-98`; SVG, `svg_download.py:441`), por la rama del
+    adjunto; exportación sin persistir, `'url': '#'` (`artifact_export.py:245-250`); exportación pendiente, sin
+    `url` (`:217-225`); `download_chip` de `fetch_url` y `api_call`, el chip persistido (`safe_plan_http.py:101-113` y
+    `:151-162`). Los `'url'` de `session_download.py:661`, `:714` y `:733` son de los diccionarios `_binary`, que
+    se persisten después. Ninguno legítimo lo rechaza `_seges_chip_url_ok`;
+  - d: `ack_record_card.py:52` (`safe_plan_ack.py:45-55` → `record_card`): la tarjeta es del registro que el plan
+    acaba de crear o copiar, pero `placed_label` (`sudo`) se llama sobre sus Many2one, que pueden apuntar a registros
+    que el usuario no puede leer. No siempre es legible: no se amplía (decisión 231) y queda como resto (decisión 236).
+
+| Efecto | Dónde | Tratamiento |
+|---|---|---|
+| Datos | usuario, compañía B, parámetro y partners del test | en el cursor del test; sin `rollback` ni `commit` |
+| Red, proveedor, hilos, bus y navegador | ninguno | — |
+| Cursores propios | ninguno | — |
+| `mock` | ninguno | la 182 no aplica |
+
+- **Archivos:**
+  - código (2): `pns_ai_chatboo/models/chatboo_session.py` (48) y `pns_ai_mcp/controllers/safe_plan_describe.py` (49);
+  - tests (4): `pns_ai_chatboo/tests/test_seges_chatboo_marks.py` y `pns_ai_mcp/tests/test_seges_safe_plan_describe.py`
+    (nuevos), y los dos `tests/__init__.py`, con el bloque de T10a al final.
+
+| Archivo | Líneas | sha256 |
+|---|---|---|
+| `.../models/chatboo_session.py` | 2285 | `0370e8b0e9bbf8d70fbf78abc6a41bc10dc9cfd19da5dfcda46ca90c6fc11ced` |
+| `.../controllers/safe_plan_describe.py` | 427 | `26bc6d0743c7495dc1406a02287321706892479964bb33fe58e794d2abf4f229` |
+| `.../tests/test_seges_chatboo_marks.py` | 175 | `e96983515ff9f34999482ee9bcf4a8e0468af4e265b524fa1b8b3f092a40af1d` |
+| `.../test_seges_safe_plan_describe.py` | 122 | `5948f884bf74a5dc7e9eb60c6475f48e90210c38eef17ba8761db86266e35fea` |
+| `pns_ai_chatboo/tests/__init__.py` | 28 | `a9fa80380f57f5a10a46f25bce46f1d4661b76e2d792fe0823b2d5c1e58895b7` |
+| `pns_ai_mcp/tests/__init__.py` | 78 | `5dda416e32fd0ab961e810edb9e27da598de21897c187256251af098af2e8977` |
+
+- **Cambios en el código** (sin diff de la 14; líneas nuevas de hasta 88 caracteres, sin operador `%`):
+  - 48, `chatboo_session.py` (4 marcadores): `remember_marks` filtra lo que devuelve `clean_marks` con
+    `_seges_readable_marks`, nuevo: con `self.env(su=False)`, descarta los modelos que no están en el registro, los
+    abstractos y los transitorios, los que no pasan el ACL de lectura y los ids que no existen o que ocultan las
+    reglas (`exists()._filter_access_rules('read')`); conserva el orden. En `_claim_turn_file_chips`, un chip sin
+    adjunto solo se queda si `_seges_chip_url_ok` (nuevo, `staticmethod`) acepta su URL: `'#'`, vacía o una ruta de
+    este servidor (empieza por `/`, no por `//` y sin `\`). El marcador interior va en dos líneas (como la 187);
+  - 49, `safe_plan_describe.py` (3 marcadores): `_seges_readable_ids`, nuevo, da los ids que existen y el usuario
+    puede leer (con `env(su=False)`; sin `except`, decisión 238); `_names_for` lee solo esos, sin `sudo`, y escribe
+    `#id` para los demás, también los que no existen (decisión 233); su docstring se corrige; en el Many2one,
+    `placed_label` solo se llama si el id es legible; si no, `_names_for` da `#id`. La línea `return '«%s»' % (` es
+    del fabricante y no cambia.
+- **Cambios en los tests** (etiqueta `seges_t10`; sin `cr.rollback()` ni `cr.commit()` sobre el cursor del test, sin
+  `assertRaises` con tupla y sin `mock`):
+  - `test_seges_chatboo_marks.py`: `TestSegesChatbooMarks` (`TransactionCase`), 6 casos. `user_u`, interno, solo en
+    la compañía principal; un `ir.config_parameter` (oculto por ACL), un partner legible y otro de una compañía B
+    (oculto por la regla `base.res_partner_rule`). Casos: `test_t3_marks_checked_on_save` (copiado de T3 del
+    laboratorio, decisión 117: ACL, inexistente y legible); `test_marks_none_keeps_marks` (`[CHECK]`);
+    `test_marks_unknown_model_dropped`; `test_marks_rule_hidden_record_dropped`; `test_chip_pending_export_kept`
+    (`[CHECK]`: `'#'` y la pendiente sin `url`); `test_chip_foreign_url_dropped` (`https:`, `javascript:`, `//` y
+    `/\`, con `/web/image/1` como control);
+  - `test_seges_safe_plan_describe.py`: `TestSegesSafePlanDescribe` (`TransactionCase`), 4 casos, con el `env` de
+    `user_u`: `test_names_for_readable_shows_name` (`[CHECK]`); `test_names_for_unreadable_shows_id` (partner
+    oculto, id inexistente y parámetro); `test_targets_unreadable_by_id` (destino de un `write`);
+    `test_many2one_unreadable_no_address` (`parent_id` oculto: ni nombre ni dirección);
+  - cada fallo empieza por su etiqueta (`[HYPOTHESIS]`, `[CHECK]` o `[SETUP]`).
+- **`odoo-dev 17 actualizar pns_ai_chatboo,pns_ai_mcp`** (decisión 234; log `actualizar-20261129-233217.log`):
+  «RESULTADO: OK», 0 bloqueantes y 0 `ERROR`. Los cinco WARNING del fabricante de siempre (etiquetas repetidas en
+  `ai.log` y `ai.trusted.action`, y «skip retired unlink»). El servidor web se reinicia.
+- **Baterías** (desde el laboratorio):
+  - tres módulos, primera ejecución (log `tests-20261129-233334.log`): `2 failed … of 604 tests`,
+    `test_targets_unreadable_by_id` y `test_many2one_unreadable_no_address`: `describe_safe_plan` devuelve una lista
+    de líneas y el test buscaba `#295` como elemento (la salida ya mostraba `on «#295»` y
+    `Related Company: «#295»`). Los dos casos unen las líneas antes de comprobar y el docstring lo dice; el código no
+    cambia (decisión 237);
+  - tres módulos (log `tests-20261129-233935.log`): `0 failed, 0 error(s) of 604 tests`, «RESULTADO: OK», 0
+    `ERROR`. Omitidos (19): los mismos de T9 (`diff`). Por módulo: `pns_base` 1, `pns_ai_mcp` 483 y
+    `pns_ai_chatboo` 120;
+  - `seges_pruebas_3996` (log `tests-20261129-234456.log`): `2 failed, 0 error(s) of 56 tests`
+    (`test_chat_before_odoo`, en `[SETUP]`, y `test_t2b_no_chat_controls`), con los mismos mensajes que en T9
+    (`tests-20261129-215611.log`; la única línea distinta es la aserción de T3, que ya no sale):
+    `TestMarks17.test_t3_marks_checked_on_save`, en verde.
+- **Por archivo:**
+
+| Archivo | Parche | Casos de T10a | Verdes |
+|---|---|---|---|
+| `test_seges_chatboo_marks.py` | 48 | 6 (1 copiado y 5 nuevos) | 6 |
+| `test_seges_safe_plan_describe.py` | 49 | 4 | 4 |
+| **Total T10a** | | **10 nuevos** | **10** |
+
+- **Neutralizaciones** (decisión 141), con la batería del módulo de cada parche; copia previa en el scratchpad, F
+  previstas escritas antes de ejecutar ninguna, la batería solo si el archivo tenía el sha256 neutralizado y sha256
+  comprobado al restaurar. Dan exactamente las F previstas y 0 E; las líneas `ERROR` son solo las de sus F y la del
+  resumen (decisión 152).
+
+| N | Qué se quita | Batería | F previstas | F obtenidas | Log |
+|---|---|---|---|---|---|
+| N48 | `chatboo_session.py` de T9 (`4fea3b7d…`) | `pns_ai_chatboo` (120) | 4 | 4 | `tests-20261129-234801.log` |
+| N49 | `safe_plan_describe.py` de R17 (`5c57c9ff…`) | `pns_ai_mcp` (483) | 3 | 3 | `tests-20261129-235050.log` |
+
+  - N48: `test_t3_marks_checked_on_save`, `test_marks_unknown_model_dropped`, `test_marks_rule_hidden_record_dropped`
+    y `test_chip_foreign_url_dropped`; en verde, los `[CHECK]` `test_marks_none_keeps_marks` y
+    `test_chip_pending_export_kept`. Restaurado: `0370e8b0…`;
+  - N49: `test_names_for_unreadable_shows_id` («('seges_t10 describe hidden partner',
+    'seges_t10.describe.unreadable') != ('#295, #100295', '#39')»), `test_targets_unreadable_by_id` (la tarjeta dice
+    «on «seges_t10 describe hidden partner»») y `test_many2one_unreadable_no_address` («Related Company: «seges_t10
+    describe hidde…»»); en verde, el `[CHECK]` `test_names_for_readable_shows_name`. Restaurado: `26bc6d07…`;
+  - nada real ejecutado: ni proveedor, ni red, ni bus.
+- **Secretos en los logs:** no aplica; los tests no usan textos de prueba con secreto.
+- **Línea base para T10b:** tres módulos, `0 failed, 0 error(s) of 604 tests`, 19 omitidos, «RESULTADO: OK»
+  (`tests-20261129-233935.log`); `seges_pruebas_3996`, `2 failed, 0 error(s) of 56 tests`
+  (`tests-20261129-234456.log`): `test_t2b_no_chat_controls` y el `[SETUP]` de la 202. `pns_ai_mcp` sola, 483 tests;
+  `pns_ai_chatboo` sola, 120.
+- **Lint** (`python3 ~/.claude/hooks/odoo_lint.py --revisar`): `pns_ai_chatboo/`, 0 incidencias nuevas y 178
+  preexistentes; `pns_ai_mcp/`, 0 nuevas y 55 preexistentes; los dos archivos nuevos, 0. El hook rechazó en la
+  primera versión un `except Exception` en `_seges_readable_ids` (W0718), que se quitó (decisión 238).
+- **Entorno:** comprobado antes y después. `odoo-dev 17 estado` igual (BD `lab_pns_ai_3996_17`,
+  `CONF_HASH=c5c7138b608673bb`, no neutralizada; solo cambia el tiempo del contenedor web, que `actualizar` reinició)
+  y `bd-lista` sin `test_…`. Huella de los `.py` de `seges_pruebas_3996`, `b5e46c60…`, igual antes y después. La BD
+  del laboratorio queda con el código de T10a (decisión 234).
+- **Registro:** en `docs/pendiente/parches_pns_ai.md`, las filas 48 (`F1-11`, `1d4956c`) y 49 (`F1-12`, `5c1ec57`) de
+  «Correcciones de la fase 1», «Validado en el laboratorio»; pendientes, el 50 (F1-9) y el 51 (F1-10), en T10b.
+- **Commits** (los hace Sergio): `[FIX]` `5c1ec57` («[FIX] pns_ai_chatboo, pns_ai_mcp: parches 48 y 49 en la 17
+  (F1-11, F1-12) (T10a)»), que solo lleva `safe_plan_describe.py` (parche 49); `[ADD]` `1d4956c` («[ADD]
+  pns_ai_chatboo, pns_ai_mcp: tests de Seges de los parches 48 y 49 en la 17 (T10a)»), con los 4 archivos de tests
+  y `chatboo_session.py` (código del parche 48). El árbol de HEAD es el correcto y los commits no se rehacen
+  (decisión 239, como la 139): el registro apunta, para cada parche, al commit que contiene su código. `[DOC]`, el
+  de este registro.
+- **Erratas** (como la 144; no se reescribe):
+  - la fila T10 de la sección 3 da «10 u 11» archivos y «0 F»: T10 se parte (decisión 229), T10a toca 2 archivos de
+    código y el laboratorio termina como mínimo en 1 F, el `[SETUP]` de la 202 (sección 12); tras T10a, 2 F;
+  - F1-12 en la fase 1 (sección 5, `:835-848`; sección 8, `:1176-1178`) no recogía el camino de `placed_label`
+    (`safe_plan_describe.py:137-143` → `record_label.py:47`).
+- **Para el staging** (decisión 150; se actualizan `pns_ai_chatboo` y `pns_ai_mcp`):
+  1. marcar filas de una tabla real del asistente y dar una orden: la respuesta usa esos registros (el comportamiento
+     del fabricante);
+  2. en las herramientas del navegador, cambiar el `href` de un `a.o_ai_namelink` de una tabla a un
+     `ir.config_parameter` y a un id que no existe, marcar la fila y enviar una orden: la marca no llega al motor
+     (la respuesta no trata ese registro como el marcado);
+  3. un usuario solo en la compañía A pide, con proveedor real (decisión 122), un plan que ponga `parent_id` a un
+     partner de la compañía B por su id: la tarjeta muestra «#id», sin el nombre ni la dirección.
+- **Para las tandas siguientes:**
+  - T10b: F1-9 y F1-10 (50 y 51, el 51 solo si lleva código), con D3, D6 y D8 por decidir al empezar (decisión 235);
+  - el resto de la 236: `ack_record_card.py:52`, al cerrar la fase 2, con prioridad;
+  - la nota de 0.b: los AI Administrators leen en Autorizaciones la descripción escrita con los permisos del dueño
+    del plan.

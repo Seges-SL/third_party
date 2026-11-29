@@ -91,7 +91,9 @@ fabricante). De los demás:
 Reciben número al portarse, uno por corrección y en el orden de las tandas, con su F1-n como id (decisión 120).
 El 41 es E3 (T4, en el índice): las correcciones se numeran desde el 42 (decisión 173). El 43 y el 44 no tienen
 F1-n: sus ids son «SSE» y «session_file» (decisión 208). El 46 tampoco tiene F1-n: su id es «str(e)» (decisiones 74
-y 221). Pendientes, desde el 48: F1-9 a F1-12 (T10).
+y 221). T10 se parte en T10a y T10b (decisión 229), con la numeración por el orden de las tandas (decisión 230).
+El 48 apunta al commit que contiene su código, el `[ADD]` de T10a (decisión 239). Pendientes: 50 F1-9 y 51 F1-10
+(T10b; el 51 solo si lleva código, decisión 235).
 
 - **Caso 24 (T3, sin número):** la parte de `_has_field_access` y `_check_field_access` (ganchos «Odoo 17+» del
   guardián, que no existen en la 17) la cierra el parche 18. La caja A con uid 1 (en `su`, sin guardián) queda
@@ -107,3 +109,5 @@ y 221). Pendientes, desde el 48: F1-9 a F1-12 (T10).
 | 45 | F1-7 | T8 | Validado en el laboratorio | `63a6882` |
 | 46 | str(e) | T8 | Validado en el laboratorio | `63a6882` |
 | 47 | F1-8 | T9 | Validado en el laboratorio | `d7769a9` |
+| 48 | F1-11 | T10a | Validado en el laboratorio | `1d4956c` |
+| 49 | F1-12 | T10a | Validado en el laboratorio | `5c1ec57` |
