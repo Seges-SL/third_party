@@ -8,6 +8,8 @@
  */
 import { registry } from "@web/core/registry";
 import { Component, xml } from "@odoo/owl";
+// Seges: parche 47 (F1-8, compatibilidad). Ver docs/pendiente/parches_pns_ai.md
+import { onMounted, onWillUnmount } from "@odoo/owl";
 import { DropdownItem } from "@web/core/dropdown/dropdown_item";
 import { _t } from "@web/core/l10n/translation";
 import { pnsPatch } from "@pns_base/js/pns_patch";
@@ -32,14 +34,30 @@ function _reloadSafePlanView(controller) {
     }
 }
 
+// Seges: parche 47 (F1-8, compatibilidad). Ver docs/pendiente/parches_pns_ai.md
+// The 17 bus_service has no unsubscribe (bus_service.js:232): one subscription
+// per setup outlived its view and reloaded the page from any menu. One
+// subscription per page; it reloads only while an Authorizations view is shown.
+const segesSafePlanViews = new Set();
+let segesSafePlanListening = false;
+
 function _bindSafePlanBus(controller) {
     const bus = controller.env.services.bus_service;
     if (!_isSafePlanView(controller)) {
         return;
     }
-    if (typeof bus.subscribe === "function") {
-        bus.subscribe("pns_safe_plan", () => _reloadSafePlanView(controller));
+    onMounted(() => segesSafePlanViews.add(controller));
+    onWillUnmount(() => segesSafePlanViews.delete(controller));
+    if (segesSafePlanListening || typeof bus.subscribe !== "function") {
+        return;
     }
+    segesSafePlanListening = true;
+    bus.subscribe("pns_safe_plan", () => {
+        const [shown] = segesSafePlanViews;
+        if (shown) {
+            _reloadSafePlanView(shown);
+        }
+    });
 }
 
 pnsPatch(ListController.prototype, "pns_ai_mcp.safe_operation_action_buttons", {
