@@ -79,14 +79,30 @@ _X2M_CMD = {
 }
 
 
+# Seges: parche 49 (F1-12, seguridad). Ver docs/pendiente/parches_pns_ai.md
+def _seges_readable_ids(env, comodel, ids):
+    """The ids of ``comodel`` that exist and that the user may read."""
+    if not comodel or comodel not in env:
+        return set()
+    records = env(su=False)[comodel].browse(ids)
+    if not records.check_access_rights('read', raise_exception=False):
+        return set()
+    return set(records.exists()._filter_access_rules('read').ids)
+
+
 def _names_for(env, comodel, ids):
-    """display_name of the ids (best-effort; sudo only to read labels)."""
+    """display_name of the ids the user may read; the id of the others."""
+    # Seges: parche 49 (F1-12, seguridad). Ver docs/pendiente/parches_pns_ai.md
+    # The labels were read with sudo: the card named records the user cannot
+    # read. Missing and unreadable ids both show as #id.
     if not comodel or not ids:
         return ''
     try:
-        recs = env[comodel].sudo().browse([i for i in ids if isinstance(i, int)])
-        names = [r.display_name for r in recs if r.exists()]
-        return ', '.join(n for n in names if n)
+        wanted = [i for i in ids if isinstance(i, int)]
+        readable = _seges_readable_ids(env, comodel, wanted)
+        shown = env(su=False)[comodel].browse([i for i in wanted if i in readable])
+        names = {r.id: r.display_name for r in shown}
+        return ', '.join(names.get(i) or f'#{i}' for i in wanted)
     except Exception:
         return ', '.join(str(i) for i in ids)
 
@@ -138,7 +154,10 @@ def _describe_value(env, field_def, value):
         # Authorising a write means knowing which record is going in, and a
         # bare name does not tell two companies of the same trade apart.
         return '«%s»' % (
-            placed_label(env, comodel, value)
+            # Seges: parche 49 (F1-12, seguridad). Ver docs/pendiente/parches_pns_ai.md
+            # placed_label reads with sudo (name and address): readable ids only.
+            (value in _seges_readable_ids(env, comodel, [value])
+             and placed_label(env, comodel, value))
             or _names_for(env, comodel, [value])
             or value
         )
