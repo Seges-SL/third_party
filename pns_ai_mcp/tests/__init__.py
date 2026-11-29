@@ -70,3 +70,6 @@ from . import test_seges_sandbox_side_effects
 # session_file; y la decisión 185). Ver docs/pendiente/parches_pns_ai.md
 from . import test_seges_mcp_routes
 from . import test_seges_session_file
+# Seges: tests de la fase 2 en la 17, tanda T9 (parche 47, F1-8).
+# Ver docs/pendiente/parches_pns_ai.md
+from . import test_seges_safe_plan_views
