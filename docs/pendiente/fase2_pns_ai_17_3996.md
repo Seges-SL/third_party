@@ -225,6 +225,18 @@
     parche (como la 133 y la 135); lo que mide el parche ya lo comprobaba en la primera ejecución.
   - **216.** Se aceptan las 4 líneas de 91 a 97 caracteres copiadas del laboratorio en los tests (como la 159); el
     lint no las marca.
+- **Decisiones de Sergio en T8 (29/11/2026):**
+  - **217.** F1-7, opción (a): sin cadena, `providers` vacío y `default_provider_id` `None`, como en 3.1.973. Con la
+    comprobación 0.a, que confirmó que una cadena que no resuelve (proveedores archivados, sin cuota o sin capacidad
+    de conversación) no vuelve a la regla 3 con `need='conversation'` (sección 14).
+  - **218.** Log, opción (i): el ayudante `_seges_error_text` registra el error oculto con la traza; las líneas de log
+    de cada ruta se quedan.
+  - **219.** Alcance del 46, opción (a): solo `chatboo.py` (19 sitios). El turno asíncrono
+    (`chatboo_async_request.py:531` y la burbuja «🛑 MCP engine error»), `fx.error` y `ai.log`, a «Para las tandas
+    siguientes».
+  - **220.** `RedirectWarning`: se muestra su `args[0]`.
+  - **221.** Id del 46: «str(e)».
+  - **222.** Se autoriza `odoo-dev 17 actualizar pns_ai_chatboo` en el laboratorio (`lab_pns_ai_3996_17`).
 
 ## 1. Alcance
 
@@ -454,8 +466,9 @@
 | T5b | hecha (27/11/2026): 0 F y 0 E de 567 tests, 19 omitidos; laboratorio, 4 F de 56 |
 | T6 | hecha (28/11/2026): 0 F y 0 E de 570 tests, 19 omitidos; laboratorio, 4 F de 56 (con el `[SETUP]` de T6) |
 | T7 | hecha (28/11/2026): 0 F y 0 E de 584 tests, 19 omitidos; laboratorio, 3 F de 56; parches 42, 43 y 44 y la 185 |
-| T8 | pendiente (la siguiente) |
-| T9 y T10 | pendientes |
+| T8 | hecha (29/11/2026): 0 F y 0 E de 591 tests, 19 omitidos; laboratorio, 3 F de 56; parches 45 y 46 |
+| T9 | pendiente (la siguiente) |
+| T10 | pendiente |
 
 ## 5. T0: tests de no regresión, registro y `CLAUDE.md`
 
@@ -1911,5 +1924,214 @@
     con `Authorization` y los `OPTIONS` del módulo (`main.py:242-284`) no se ejecutan en la 17; y el 403 de un
     origen ajeno lleva ese origen en la cabecera (inocuo: el cuerpo solo dice «Origin not allowed»);
   - la batería de `pns_ai_mcp` sola tiene 476 tests (referencia para las neutralizaciones de T8 a T10);
+  - el objetivo del laboratorio al final de T10 sigue en 1 F, el `[SETUP]` de `test_chat_before_odoo` (decisión
+    202).
+
+## 14. T8: parches 45 y 46
+
+- **Fecha:** 29/11/2026 (fase 1, partes 1 y 2 de la fase 2). Partida: HEAD `df66594` («[DOC] pns_ai 17: registro de la
+  tanda T7 (parches 42, 43 y 44) (fase 2)»), sin cambios locales. `chatboo.py` no lo había tocado ninguna tanda: en
+  HEAD es el de R17 (`70cdc6a7…`, igual que en `bfa6b49`).
+- **Fase 1** (solo lectura, 29/11/2026). Las citas del core son del contenedor del laboratorio
+  (`/usr/lib/python3/dist-packages/odoo`, Odoo 17.0-20260908, Python 3.10.12; `http.py` `b2d1e3e2…` y `exceptions.py`
+  `8bb084f9…`); las de los módulos, de R17 (`ai_execution_engine.py` `80b0f584…`, sin cambios de Seges). Sin diff de
+  la 14: son correcciones de la fase 1 de la 17 (fase 1, secciones 5, 7 y 8):
+  - **F1-7** (Baja, regresión de PNS-71; decisión 77 de la fase 1): `list_providers`
+    (`pns_ai_chatboo/controllers/chatboo.py:751-785`) llama a `get_providers_for_agent(agent_code,
+    need='conversation')`. Sin cadena, el motor busca con `sudo` todos los proveedores activos
+    (`ai_execution_engine.py:233-236`, regla 3 de su docstring, `:209-210`), y la ruta los devuelve a cualquier
+    usuario con acceso al Chatboo (id, nombre, protocolo, modelo, alias y, a veces, el host: `_serialize_provider`,
+    `chatboo.py:1063`). En la 14 la ruta solo usaba `get_failovers` y, sin cadena, devolvía una lista vacía
+    (`14.0:pns_ai_chatboo/controllers/chatboo.py:769-781`). El docstring de R17 lo justifica («every active provider
+    when it has none, as the engine resolves a text turn», `:753-757`). No se toca el motor: la regla 3 la usan todos
+    los turnos sin cadena. El cliente admite la lista vacía (`chatboo_app.js:739-755`: `selectedProviderId` queda
+    `null` y el turno sale sin `providerId`, `:1588`; el menú no se abre con uno o ninguno, `:771`);
+  - **`str(e)` del Chatboo** (observación de la fase 1, decisiones 74 y 79; Baja): 23 `str(e)` en 19 rutas
+    (`chatboo.py:228-744`), 5 de ellos en un `except UserError` (`:669`, `:685`, `:703`, `:727` y `:744`), que se
+    quedan, más `getattr(test_error, 'name', None) or str(test_error)` en `test_connection` (`:250-252`), que la fase
+    1 no contó: 19 sitios bajo `except Exception`. El texto de una excepción cualquiera puede llevar errores de
+    PostgreSQL con su `DETAIL` y su `CONTEXT` (`sessions/save` hace `SET LOCAL lock_timeout = '10s'`, `:441`,
+    porque un turno puede tener la fila bloqueada; una restricción única da el valor de otro registro en el
+    `DETAIL`), textos de Python con datos de la entrada (`int()`, `KeyError`) o rutas. No se encontraron claves:
+    `ai.provider.test_connection` ya pasa sus errores por `safe_error_message` y los convierte en `UserError`
+    (`ai_provider.py:1299-1303`);
+  - **core de la 17:** en las rutas `type='http'`, `HttpDispatcher.handle_error` (`http.py:2155-2159`) da
+    `Forbidden(exc.args[0])` para `AccessDenied` y `AccessError`, `BadRequest(exc.args[0])` para `UserError` y, para
+    lo demás, `InternalServerError()  # hide the real error`; en las `type='json'` (las del Chatboo,
+    `JSON_ROUTE_TYPE = 'json'`, `pns_base/utils/compat.py:18`), `JsonRPCDispatcher.handle_error` (`:2232-2246`)
+    serializa cualquier excepción con la traza (`serialize_exception`, `:425-435`), como muestra el `[CHECK]`
+    `test_json_route_error_format` del laboratorio (`test_routes_17.py:170-183`). El log del core: `UserError` y
+    `AccessError` en `warning`; lo demás, `error` con traza (`:2430-2433`). `AccessDenied`, `AccessError`,
+    `MissingError` y `ValidationError` heredan de `UserError` (`exceptions.py:55`, `:74`, `:95` y `:104`);
+    `RedirectWarning` no (`:32`), y su `str()` es la tupla de sus argumentos (probado en el contenedor);
+  - **el fabricante:** `_chatboo_failed` («A fixed sentence. The exception stays in the log.», `chatboo.py:49-51`)
+    ya lo usan `check_health` (`:186-189`), `canvas/build` (`:368-370`), `open-form` (`:745-747`), `providers`
+    (`:779-784`) y `stream` (`:1001-1005`). El 46 sigue ese patrón con la regla del core en `http`;
+  - **fuera de `chatboo.py`** (decisión 219): el turno asíncrono, `fx.error` y `ai.log` (ver «Para las tandas
+    siguientes»);
+  - laboratorio: ningún test de `seges_pruebas_3996` llama a `/chatboo/providers` ni a los 19 sitios;
+    `test_json_route_error_format` falla con `TypeError` antes de entrar en el método. Sigue en 3 F.
+- **Paso 0 de la parte 1** (solo lectura): HEAD `df66594`, árbol limpio; huella del laboratorio `b5e46c60…`;
+  `odoo-dev 17 estado` (BD `lab_pns_ai_3996_17`, `CONF_HASH=c5c7138b608673bb`, no neutralizada) y `bd-lista` sin
+  `test_…`. Las tres comprobaciones, sin contradicciones:
+  - a (decisión 217): con `need='conversation'`, una cadena que no resuelve no vuelve a la regla 3:
+
+| Caso | Motor (`ai_execution_engine.py`) | Con el 45 |
+|---|---|---|
+| Cadena con proveedores archivados | `get_failovers` los descarta (`:194-199`): vacío | vacío (el turno, regla 3) |
+| Sin cuota | cadena vacía y `UserError` (`:296-299`) | lo recoge `except UserError`: vacío |
+| Sin capacidad de conversación | la búsqueda de todos (`:262`) exige `need != 'conversation'`; sale en `:268` | vacío |
+| Orden | `_specialists_first` no reordena con `conversation` (`:316-317`) | — |
+
+  - b: los 19 sitios, todos bajo `except Exception` (no hay ningún `BaseException` en el archivo; líneas de R17):
+
+| # | Línea | Ruta | `except` | `except UserError` previo |
+|---|---|---|---|---|
+| 1 | 228 | `/chatboo/prefs` | 226 | — |
+| 2 | 252 | `/chatboo/test_connection` (interno) | 251 | — |
+| 3 | 256 | `/chatboo/test_connection` (externo) | 254 | — |
+| 4 | 281 | `/chatboo/sessions/list` | 279 | — |
+| 5 | 308 | `/chatboo/sessions/create` | 306 | — |
+| 6 | 331 | `/chatboo/sessions/load` | 329 | — |
+| 7 | 353 | `/chatboo/sessions/fulfill_export` | 351 | — |
+| 8 | 425 | `/chatboo/export/xlsx` | 423 | — |
+| 9 | 465 | `/chatboo/sessions/save` | 463 | — |
+| 10 | 481 | `/chatboo/sessions/rename` | 479 | — |
+| 11 | 495 | `/chatboo/sessions/delete` | 493 | — |
+| 12 | 520 | `/chatboo/sessions/bulk_delete` | 518 | — |
+| 13 | 593 | `/chatboo/async/poll` | 591 | — |
+| 14 | 619 | `/chatboo/async/cancel` | 617 | — |
+| 15 | 645 | `/chatboo/skills/list` | 643 | — |
+| 16 | 672 | `/chatboo/create-skill` | 670 | 668-669, se queda |
+| 17 | 688 | `/chatboo/delete-skill` | 686 | 684-685, se queda |
+| 18 | 706 | `/chatboo/rename-skill` | 704 | 702-703, se queda |
+| 19 | 730 | `/chatboo/edit-skill` | 728 | 726-727, se queda |
+
+  `/chatboo/open-form` solo tiene el `except UserError` (`:743-744`), que se queda;
+  - c: lo que captura `assertLogs` no llega al archivo de log. En Python 3.10 sustituye los handlers del logger y
+    pone `propagate = False` (`/usr/lib/python3.10/unittest/_log.py:55-58`); los handlers de Odoo cuelgan del raíz
+    (`odoo/netsvc.py:297` y `:310`) y Odoo 17 no redefine `assertLogs` (solo un `assertNoLogs` para Python < 3.10,
+    `odoo/tests/common.py:475-486`); `mute_logger` hace lo mismo (`odoo/tools/misc.py:814-815`). En el contenedor, un
+    `warning` con `exc_info` desde otro hilo dentro del `with` dejó 0 apariciones en el handler raíz, y 1 fuera.
+
+| Efecto | Dónde | Tratamiento |
+|---|---|---|
+| Red y proveedor | proveedores sin `endpoint` y con `pns_skip_speech_gate` (`ai_provider.py:719-735`) | sin sondeo |
+| Proveedor en `test_connection` | `_resolve_active_provider` sustituido | da un `Mock` que lanza el error |
+| Streams e hilos | ningún caso llama a `/chatboo/stream` ni crea `chatboo.async.request` | — |
+| Bus | `mark_seen` no se alcanza o va sustituido | — |
+| Cursores y commits | `_reclaim_stuck` sustituido; `SET LOCAL` de `save`, en el del test | sin `rollback` ni `commit` |
+| `mock` | `patch.object` sin `autospec`: métodos `@api.model` o del controlador, no `classmethod` | la 182 no aplica |
+
+- **Archivos:**
+  - código (`[FIX]`, 1): `pns_ai_chatboo/controllers/chatboo.py`;
+  - tests (`[ADD]`, 3): `pns_ai_chatboo/tests/test_seges_chatboo_providers.py` y `test_seges_chatboo_errors.py`
+    (nuevos) y `tests/__init__.py`, con el bloque de T8 al final.
+
+| Archivo | Líneas | sha256 |
+|---|---|---|
+| `controllers/chatboo.py` | 1371 | `5cb1de93a0ccfc80557330a76be7ef0b5ec4f76c2bbfca9e27fe6f55b5f4d9b6` |
+| `tests/test_seges_chatboo_providers.py` | 91 | `450f711914cb411f2003ca485fcf66108332598344736a5f1f0e21f02ff3f2a4` |
+| `tests/test_seges_chatboo_errors.py` | 206 | `2a714852d9ba125dcd19c4a4be0cec81d89145a14b20f4f76d08b3766530b2cf` |
+| `tests/__init__.py` | 25 | `a37403708ab0dc7ee7557912a9933390b934556b9034919fc2bfd4a741fbccab` |
+
+- **Cambios en el código** (sin diff de la 14; 22 marcadores, 1 del 45 y 21 del 46; líneas nuevas de hasta 88
+  caracteres, sin `%`):
+  - 45 (`list_providers`): `if engine.get_failovers(agent_code):` antes de `get_providers_for_agent`; sin cadena,
+    `providers` vacío y `default_provider_id` `None` (decisión 217). El marcador, en dos líneas (con la sangría pasa
+    de 88). El docstring del fabricante no se toca;
+  - 46: `RedirectWarning` en el import; `_seges_error_text(exc)`, tras `_chatboo_failed`: `UserError` (y sus
+    subclases) y `RedirectWarning` dan `str(exc.args[0])` (decisión 220); lo demás, `_logger.warning("Chatboo: %s
+    hidden from the client", …, exc_info=exc)` y la frase fija (decisión 218); en los 19 sitios, `str(e)` (o
+    `str(test_error)`) pasa a `self._seges_error_text(e)`, con un marcador por sitio (el de `:252`, en dos líneas).
+    Las líneas de log de cada ruta y los 5 `except UserError` no cambian.
+- **Cambios en los tests** (etiqueta `seges_t8`; en la 14 no hay tests de estas correcciones; ninguno copiado del
+  laboratorio, decisión 117):
+  - `test_seges_chatboo_providers.py`: `TestSegesChatbooProviders` (`SegesChatbooCase`), 3 casos. Cada uno archiva
+    los enlaces del agente `pns_ai_chatboo` y los demás proveedores activos y crea `seges_t8_a` y `seges_t8_b`.
+    `[HYPOTHESIS]`: `test_no_chain_lists_no_provider`; `[CHECK]`: `test_chain_lists_its_providers` (con cadena, solo
+    ella) y `test_engine_still_falls_back` (sin cadena, el motor sigue usando todos los activos);
+  - `test_seges_chatboo_errors.py`: `TestSegesChatbooErrors` (`SegesChatbooCase`), 4 casos. Cada sitio se alcanza
+    sustituyendo el primer método que llama la ruta dentro de su `try`. `test_internal_error_hidden` (19 subtests:
+    frase fija, el texto fuera de la respuesta y, en el log capturado, «hidden from the client» con la traza);
+    `test_user_error_shown` (19 subtests, `[CHECK]`: un `UserError` se ve tal cual); `test_user_error_kinds` (5
+    subtests en `sessions/list`: `UserError`, `AccessError`, `ValidationError`, `MissingError` y `RedirectWarning`);
+    `test_open_form_control` (`[CHECK]`: `open-form`, ya corregido en R17, oculta el error);
+  - textos de prueba `seges-t8-<token_hex>`, nunca en los mensajes de las aserciones; sin `cr.rollback()` ni
+    `cr.commit()` sobre el cursor del test y sin `assertRaises`.
+- **`odoo-dev 17 actualizar pns_ai_chatboo`** (decisión 222; log `actualizar-20261129-210232.log`): «RESULTADO: OK», 0
+  bloqueantes y 0 `ERROR`. Un WARNING del fabricante («Client» en `ai.log`). El servidor web se reinicia.
+- **Baterías** (desde el laboratorio):
+  - tres módulos (log `tests-20261129-210301.log`): `0 failed, 0 error(s) of 591 tests`, «RESULTADO: OK», 0 `ERROR`.
+    Omitidos (19): los mismos de T7 (`diff`). Se ejecutan los 7 casos nuevos, ninguno omitido;
+  - `seges_pruebas_3996` (log `tests-20261129-210805.log`): `3 failed, 0 error(s) of 56 tests`
+    (`test_chat_before_odoo`, en `[SETUP]`, `test_t3_marks_checked_on_save` y `test_t2b_no_chat_controls`); el
+    extracto de los `FAIL` (195 líneas) da el mismo md5 que en T7 (`99982586…`).
+- **Por archivo:**
+
+| Archivo | Parche | Casos de T8 | Verdes |
+|---|---|---|---|
+| `test_seges_chatboo_providers.py` | 45 | 3 | 3 |
+| `test_seges_chatboo_errors.py` | 46 | 4 (19, 19 y 5 subtests, y el control) | 4 |
+| **Total T8** | | **7 nuevos** | **7** |
+
+- **Neutralizaciones** (decisión 141), con la batería de `pns_ai_chatboo` (114 tests); copia previa en el
+  scratchpad, F previstas escritas antes de ejecutar ninguna, la batería solo si la neutralización se había aplicado y
+  sha256 comprobado al restaurar (`chatboo.py` `5cb1de93…`). Las dos dan exactamente las F previstas y 0 E; las
+  líneas `ERROR` son solo las de sus F y la del resumen (decisión 152).
+
+| N | Qué se quita | F previstas | F obtenidas | Log |
+|---|---|---|---|---|
+| N45 | vuelve el bloque de R17 en `list_providers` | 1 | 1 | `tests-20261129-211142.log` |
+| N46 | `chatboo.py` de R17 con el 45 puesto | 20 (19 subtests y 1 subtest) | 20 | `tests-20261129-211507.log` |
+
+  - N45: `test_no_chain_lists_no_provider`, con `([5, 6], 5)` (los dos proveedores del test) en lugar de
+    `([], None)`; los dos `[CHECK]`, en verde;
+  - N46: los 19 subtests de `test_internal_error_hidden` y el subtest «RedirectWarning» de `test_user_error_kinds`
+    (R17 da la tupla). En 16 sitios, «the client must get the fixed sentence»; en `async/poll`, `async/cancel` y
+    `test_connection` (interno) falla antes el `assertLogs` («no logs of level WARNING…»), porque R17 los registra en
+    `debug` o no los registra. `test_user_error_shown`, los otros 4 tipos y `test_open_form_control`, en verde;
+  - nada real ejecutado: ni proveedor, ni red, ni stream, ni bus.
+- **Secretos en los logs:** `seges-t8-` aparece 0 veces en los 5 logs (`actualizar`, las dos baterías y las dos
+  neutralizaciones), y «hidden from the client» tampoco: lo que registran las rutas lo captura `assertLogs` (o lo
+  silencia `mute_logger`) sin que llegue al archivo (paso 0.c), y los mensajes de las aserciones no repiten el texto.
+- **Línea base para T9:** tres módulos, `0 failed, 0 error(s) of 591 tests`, 19 omitidos, «RESULTADO: OK»
+  (`tests-20261129-210301.log`); `seges_pruebas_3996`, `3 failed, 0 error(s) of 56 tests`
+  (`tests-20261129-210805.log`): los 2 `[HYPOTHESIS]` de T10 y el `[SETUP]` de la 202. La batería de
+  `pns_ai_chatboo` sola tiene 114 tests.
+- **Lint** (`python3 ~/.claude/hooks/odoo_lint.py --revisar pns_ai_chatboo/`): 0 incidencias nuevas; 100
+  preexistentes en líneas sin cambios (`chatboo.py` 98 y `tests/__init__.py` 2); los dos archivos nuevos, 0.
+- **Entorno:** comprobado antes y después. `odoo-dev 17 estado` igual (BD `lab_pns_ai_3996_17`,
+  `CONF_HASH=c5c7138b608673bb`, no neutralizada; solo cambia el tiempo del contenedor web, que `actualizar` reinició)
+  y `bd-lista` sin `test_…`. Huella de los `.py` de `seges_pruebas_3996`, `b5e46c60…`, igual antes y después. La BD
+  del laboratorio queda con el código de T8 (decisión 222).
+- **Registro:** en `docs/pendiente/parches_pns_ai.md`, las filas 45 (`F1-7`) y 46 (`str(e)`) de «Correcciones de la
+  fase 1», «Validado en el laboratorio» con `63a6882`; las pendientes, desde el 47; el 46, sin F1-n (decisiones 74 y
+  221).
+- **Commits** (los hace Sergio): `[FIX]` `63a6882` («[FIX] pns_ai_chatboo: parches 45 y 46 en la 17 (F1-7, str(e))
+  (T8)»); `[ADD]` `5248c25` («[ADD] pns_ai_chatboo: tests de Seges de los parches 45 y 46 en la 17 (T8)»); `[DOC]`,
+  el de este registro.
+- **Erratas** (como la 144; no se reescribe): la tabla de la sección 3 da «2 F» para el laboratorio tras T8; son 3,
+  por el `[SETUP]` de `test_chat_before_odoo` (consecuencia de la 202).
+- **Para el staging** (decisión 150; se actualiza `pns_ai_chatboo`):
+  1. F1-7: con el agente `pns_ai_chatboo` sin cadena y dos o más proveedores activos, un usuario de Chatboo no ve el
+     menú de proveedores y `/chatboo/providers` (pestaña Red) da `providers: []`; el chat responde igual; con cadena,
+     el menú lista solo los de la cadena y el elegido se usa;
+  2. `str(e)`: provocar un error interno (por ejemplo, renombrar una sesión mientras un turno la tiene bloqueada, si
+     se consigue): el usuario ve «Chatboo could not complete that request.» y el log del servidor, «hidden from the
+     client» con la traza; un `UserError` real (`/delete-skill` de una skill ajena o inexistente) sigue mostrando su
+     mensaje.
+- **Para las tandas siguientes** (decisión 219; solo anotado, sin código):
+  - el error del turno asíncrono: `chatboo_async_request.py:531` guarda `str(exc)` en `chatboo.async.request.error`,
+    que se persiste en la burbuja «🛑 MCP engine error» de la sesión (`:1297-1302`) y viaja en el evento `done` del SSE
+    (`chatboo.py:975-976`); el bus solo lleva `is_error` (`chatboo_async_request.py:1642-1648`). Ahí el error del
+    motor suele ser útil («No AI provider has available quota this month»): necesita su propia lectura del motor;
+  - `fx.error` en `check_health` (`chatboo.py:1106`, `fx_rates.py:22`; el cliente lo pone en el `title` del chip,
+    `chatboo_app.js:2681`): lo arma `ai.fx.source` con el nombre o la URL de la fuente y el error de `urllib`
+    (`ai_fx_source.py:114-116`); los internos ya leen `ai.fx.source` con su URL (`access_ai_fx_source_user`), así que
+    no es exposición nueva;
+  - `ai.log`: lectura para `base.group_user` (`access_ai_log_user`, `1,0,0,0`), sin recorrer;
+  - en las 4 rutas de skills (`create-skill`, `delete-skill`, `rename-skill` y `edit-skill`), que ya usan
+    `_logger.exception`, la traza de un error oculto sale dos veces en el log (decisión 218);
   - el objetivo del laboratorio al final de T10 sigue en 1 F, el `[SETUP]` de `test_chat_before_odoo` (decisión
     202).
