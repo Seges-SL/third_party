@@ -23,3 +23,6 @@ from . import test_seges_chart_collision
 # Ver docs/pendiente/parches_pns_ai.md
 from . import test_seges_chatboo_providers
 from . import test_seges_chatboo_errors
+# Seges: tests de la fase 2 en la 17, tanda T10a (parche 48, F1-11).
+# Ver docs/pendiente/parches_pns_ai.md
+from . import test_seges_chatboo_marks

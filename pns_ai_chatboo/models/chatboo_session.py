@@ -467,6 +467,15 @@ class ChatbooSession(models.Model):
         else:
             self._stage_assistant_download_chips(chips)
 
+    # Seges: parche 48 (F1-11, robustez). Ver docs/pendiente/parches_pns_ai.md
+    @staticmethod
+    def _seges_chip_url_ok(url):
+        """'#', empty or a path of this server."""
+        url = url.strip() if isinstance(url, str) else ''
+        if url in ('', '#'):
+            return True
+        return url.startswith('/') and not url.startswith('//') and '\\' not in url
+
     def _claim_turn_file_chips(self, chips):
         """Hang engine-created attachments on this session. Return the chips it keeps.
 
@@ -490,7 +499,12 @@ class ChatbooSession(models.Model):
                 if match:
                     att_id = int(match.group(1))
             if not att_id:
-                kept.append(chip)
+                # Seges: parche 48 (F1-11, robustez).
+                # Ver docs/pendiente/parches_pns_ai.md
+                # A chip without a file is a pending export ('#'): any other
+                # address would reach the chip href unfiltered (X14).
+                if self._seges_chip_url_ok(chip.get('url')):
+                    kept.append(chip)
                 continue
             att = Attachment.browse(int(att_id))
             if not att.exists():
@@ -1492,10 +1506,32 @@ class ChatbooSession(models.Model):
         if refs is None:
             return self.get_marks()
         marks = record_marks.clean_marks(refs)
+        # Seges: parche 48 (F1-11, seguridad). Ver docs/pendiente/parches_pns_ai.md
+        # The row link comes from the answer HTML, which the model writes:
+        # keep only records that exist and that the user may read.
+        marks = self._seges_readable_marks(marks)
         self.write({
             'marked_refs': json.dumps(marks, ensure_ascii=False) if marks else False,
         })
         return marks
+
+    # Seges: parche 48 (F1-11, seguridad). Ver docs/pendiente/parches_pns_ai.md
+    def _seges_readable_marks(self, marks):
+        """The marks whose record exists and that the user may read."""
+        env = self.env(su=False)
+        wanted = {}
+        for mark in marks:
+            wanted.setdefault(mark['model'], []).append(mark['id'])
+        allowed = set()
+        for model, ids in wanted.items():
+            if model not in env or env[model]._abstract or env[model]._transient:
+                continue
+            records = env[model].browse(ids)
+            if not records.check_access_rights('read', raise_exception=False):
+                continue
+            readable = records.exists()._filter_access_rules('read')
+            allowed.update((model, rid) for rid in readable.ids)
+        return [m for m in marks if (m['model'], m['id']) in allowed]
 
     def forget_marks(self):
         """The tick belonged to the sentence it went out with: it is spent."""
