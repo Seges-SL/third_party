@@ -272,6 +272,42 @@
     `[FIX]` `5c1ec57`, que solo lleva `safe_plan_describe.py` (parche 49), aunque su mensaje diga «parches 48 y 49».
     El árbol de HEAD es el correcto. Los commits no se rehacen (como la 139): el registro apunta, para cada parche, al
     commit que contiene su código.
+- **Decisiones de Sergio en T10b (30/11/2026):**
+  - **240.** D3: F1-10 va sin código. Es un resto aceptado, que va al archivo de restos de la 244 con el matiz de la
+    tarjeta `form`. El 51 no se usa para F1-10.
+  - **241.** F1-9, parche 50:
+    - el saneador (`chatboo_formatters.js`) quita todos los atributos `id` (fuera `id` de `_ALLOWED_ATTRS`), con la
+      comprobación 0.b;
+    - `_segesDropLayer` quita `position` solo si vale `fixed` o `sticky` (`relative` y `absolute` se quedan),
+      `z-index` y `pointer-events`; si el `style` queda vacío, se quita el atributo;
+    - las búsquedas de tarjetas solo miran los hijos directos de `<body>`: `chatboo_app.js:1867`, `:1897`
+      (`_dropSafePlanCard`) y `:1969`, `_heldCardIds` con `'body > [id^="pns_verif_"]'`, y `chatboo_choice_list.js:17`.
+  - **242.** D6: dentro del 50, el `esc` de reserva (`:2338-2341`, que escapa también `"` y `'`) y
+    `chatboo_provider_id` por usuario (`"chatboo_provider_id_" + session.uid`, borrando la clave antigua al leer). El
+    `unsubscribe` muerto, fuera (al archivo de restos).
+  - **243.** La 236 se corrige ahora: parche 51, id «ack_record_card», en `ack_record_card.py`: `placed_label` solo
+    para los ids que el usuario puede leer (ayudante local con `env(su=False)`, como `_seges_readable_ids` del 49, sin
+    importar de `controllers`); para los demás, `#id` (como la 233). La tarjeta de acuse debe seguir saliendo siempre
+    (sin `value.display_name` de un registro no legible).
+  - **244.** D8: `docs/pendiente/restos_pns_ai_17.md`, en la parte 2 de T10b.
+  - **245.** El laboratorio termina en 2 F: `test_t2b_no_chat_controls` sigue en rojo (F1-10 aceptado) más el
+    `[SETUP]` de la 202.
+  - **246.** Se autoriza `odoo-dev 17 actualizar pns_ai_chatboo,pns_ai_mcp` en el laboratorio (`lab_pns_ai_3996_17`).
+  - **247.** F1-9: Baja provisional (el overlay del chat tiene `z-index:1039` frente a 20000 de las tarjetas); lo
+    confirma el staging.
+  - **248.** Los dos menores del 50 (el `esc` de reserva y `chatboo_provider_id` por usuario) llevan el tipo
+    «robustez» (como los chips del 48).
+  - **249.** Corrección de `test_card_found_next_to_fake_id`: el transpilador de la 17 guarda `export default` en
+    `Symbol.for("default")` (`odoo/tools/js_transpiler.py:197-205`). Error de adaptación del test, no del parche (como
+    la 215 y la 237).
+  - **250.** El T2b del módulo lleva un tercer caso, `[id]` genérico (`<p id>` y `<rect id>` de SVG), por la 241.
+  - **251.** Se aceptan 8 líneas de 89 a 118 caracteres copiadas del laboratorio (T1 y T2a), como la 216; `_FRAME` se
+    rellena con `str.replace`.
+  - **252.** El test del 51 usa `res.partner.bank` con «Account Holder» como Many2one (el `display_name` de
+    `res.partner` con padre ya lleva el nombre del padre) y oculta el titular con una regla global en el cursor del
+    test.
+  - **253.** Matiz del paso 0.a: si confirma un AI Administrator desde Autorizaciones (`action_confirm_and_execute`),
+    la tarjeta de acuse muestra lo que puede leer él.
 
 ## 1. Alcance
 
@@ -504,7 +540,9 @@
 | T8 | hecha (29/11/2026): 0 F y 0 E de 591 tests, 19 omitidos; laboratorio, 3 F de 56; parches 45 y 46 |
 | T9 | hecha (29/11/2026): 0 F y 0 E de 594 tests, 19 omitidos; laboratorio, 3 F de 56; parche 47 |
 | T10a | hecha (30/11/2026): 0 F y 0 E de 604 tests, 19 omitidos; laboratorio, 2 F de 56; parches 48 y 49 |
-| T10b | pendiente (la siguiente; decisión 229) |
+| T10b | hecha (30/11/2026): 0 F y 0 E de 613 tests, 19 omitidos; laboratorio, 2 F de 56; parches 50 y 51 |
+
+- **Fase 2:** cerrada (30/11/2026); sigue la fase 3 (staging).
 
 ## 5. T0: tests de no regresión, registro y `CLAUDE.md`
 
@@ -2538,3 +2576,221 @@
   - el resto de la 236: `ack_record_card.py:52`, al cerrar la fase 2, con prioridad;
   - la nota de 0.b: los AI Administrators leen en Autorizaciones la descripción escrita con los permisos del dueño
     del plan.
+
+## 17. T10b: parches 50 y 51 (F1-9 y ack_record_card)
+
+- **Fecha:** 30/11/2026 (lectura previa, parte 1 y parte 2). Partida: HEAD `a2135b5` («[DOC] pns_ai 17: registro de la
+  tanda T10a (parches 48 y 49) (fase 2)»), sin cambios locales. Los 3 JS de T10b y `ack_record_card.py` seguían como
+  en R17 (`git diff 3aac623`).
+- **Lectura previa** (solo lectura; decisiones 240 a 247). Las citas del core son del contenedor del laboratorio
+  (`/usr/lib/python3/dist-packages/odoo`); las del módulo, de `a2135b5`:
+  - **qué hace cada mando falso** (lo escribe el servidor en la misma cadena que el modelo y el cliente lo activa por
+    delegación):
+    - `o_ai_svg_card` de tipo `form`: el clic en `.o_ai_form_card_open` (`chatboo_svg_cards.js:333-351`) lanza
+      `chatboo-open-form` → `_openFormCard` (`chatboo_app.js:2826-2870`) → `/chatboo/open-form` (`auth='user'`,
+      `controllers/chatboo.py:783-798`) → `form_action` (`utils/form_draft.py:92-153`), sin `sudo`: solo una
+      `ir.actions.act_window` (`:43-47`); con `res_id`, pide `write` y abre el registro sin valores (`:119-124`); sin
+      él, pide `create` y prellena como `default_*` los escalares visibles y editables (`:126-153`; un Many2one, solo
+      legible, `:71-78`); el `context` de la acción pasa tal cual (`:116-117`). No escribe: escribir exige el
+      «Guardar» del usuario (o un botón de la cabecera) en un diálogo de Odoo, sin la tarjeta del plan. Es el diseño
+      del fabricante: la tarjeta legítima tampoco pasa por `safe_plan` y sus valores ya salen de datos externos
+      (`ai/skills/system/bill_draft.py:149-176`); la falsa añade la elección de la acción, el modelo y el `res_id`;
+    - `o_ai_cell_copy`: copia `data-copy-text`, no el texto visible (`chatboo_charts.js:3503-3535`), dentro del chat
+      (`:3520`); sin servidor;
+    - `a.o_ai_namelink`: el clic en el enlace lo abre en otra pestaña (`_refLinkHandler`, `chatboo_app.js:2799-2821`),
+      con los permisos del usuario; el clic en la fila lo marca (`chatboo_row_marks.js:17-41`, `:59-76`, `:110`) y el
+      48 ya filtra en el servidor; queda un sujeto legible distinto del que se ve, con una etiqueta del modelo, y
+      cualquier escritura pasa por la tarjeta del plan (el 49);
+    - conclusión: ningún mando falso lleva por sí solo a una escritura ni a una acción de Odoo con datos del modelo;
+  - **el resto de los manejadores** que actúan sobre nodos del mensaje:
+
+| Manejador | Cita | Peor efecto |
+|---|---|---|
+| Cualquier `a[href]` | `chatboo_app.js:2808-2818` | abre `https:` o una ruta propia en otra pestaña, como un enlace |
+| Visor PDF | `chatboo_pdf_viewer.js:56-70`, `:126-135` | pdf.js pide por GET una URL del mismo origen |
+| Visor de imagen (pns_base) | `pns_image_viewer.js:50-69` | muestra la imagen; ampliada, solo del mismo origen |
+| SVG `link`, `clock`, `fact` | `chatboo_svg_cards.js:292-316`, `:353-381` | banner con `safeHref` o SVG propio |
+| Tablas `data-ai-dataset` | `chatboo_charts.js`, `chatboo_dashboard.js:562-680` | datos del modelo; controles locales |
+| Botón de lienzo | `chatboo_charts.js:3196-3240`, `:3070-3076` | dataset al proveedor de diseño tras un clic |
+| `data-msg-index` del lienzo | `chatboo_charts.js:2922-2924` | `closest` puede dar con uno del modelo; menor |
+| TTS | `chatboo_tts.js:294-310`, `:395` | lee el texto en voz alta |
+| `pns_verif_` y `pns_choice_` por `id` | `chatboo_app.js:1867`, `:1897`, `:1969`; `chatboo_choice_list.js:17` | F1-9 |
+| `pns_ctx_stats` por `id` | `chatboo_app.js:2466` | borra el nodo falso y no el modal anterior; sin efecto |
+| `o_chatboo_persistent_overlay` por `id` | `chatboo_app.js:812`, `:2132`, `:2857`, `:4119` | el real va antes |
+
+  - **capas** (F1-9): `ChatbooApp` solo se monta en el overlay (`chatboo_overlay.js:87` y `:302`;
+    `chatboo_overlay.xml:6-10`), que es `position:fixed` con `z-index:1039` (`chatboo_overlay.js:169-178`). La
+    tarjeta y la lista de elección van a `body` (`chatboo_app.js:2131`; `chatboo_choice_list.js:140`) con
+    `z-index:20000` (`chatboo_app.js:1982`; `chatboo_choice_list.js:23`). Nada del mensaje sale del contexto de 1039:
+    por lectura, el contenido no puede ponerse encima de la tarjeta real (decisión 247);
+  - **overflow:** la burbuja no recorta (`chatboo_app.css:142-146`); recorta la lista de mensajes (`overflow-y:auto`,
+    `chatboo_app.xml:69`; `overflow-x:hidden` y `position:relative`, `chatboo_dashboard.css:25-30`). `absolute`,
+    `transform` y márgenes negativos quedan dentro de la lista; `position:fixed` se escapa y tapa la cabecera y el
+    campo de escribir del chat, y la barra de Odoo, pero no las tarjetas ni los modales de Odoo (1050);
+  - **`transform` y similares** (`filter`, `clip-path`, `will-change`, `contain`, `isolation`, `mix-blend-mode`,
+    `backdrop-filter`): crean contexto de apilamiento o bloque contenedor; encierran, no liberan. No van a
+    `_SEGES_LAYER_PROPS`. El HTML del servidor no usa `position`, `z-index` ni `pointer-events` en `style` ni escribe
+    `id=` (los `fixed` de `chatboo_canvas.py` son de páginas aparte);
+  - **los menores de `chatboo_app.js`** (decisión 242): el `unsubscribe` muerto (`:466-474`) no se puede arreglar con
+    un cambio mínimo (en la 17, `subscribe` envuelve el callback y no hay `unsubscribe`, `bus_service.js:232-236`) y
+    no tiene efecto; el `esc` de reserva (`:2338-2341`) es código muerto (`chatboo_context_stats.js` se carga antes,
+    `__manifest__.py:51` y `:53`); `chatboo_provider_id` (`:743`, `:784`, `:786`) se comparte entre usuarios del
+    navegador;
+  - **la 236:** el core ya enseña el nombre de un Many2one no legible a quien lee el registro (`fields.py:3149`,
+    `value.sudo().display_name`); `placed_label` añade la dirección. Un archivo, unas 10 líneas y un test nuevo; la
+    trampa: sin `value.display_name` de un registro no legible, que lanzaría `AccessError` fuera del `try` y
+    `_ack_card` perdería la tarjeta entera (`safe_plan_ack.py:49-55`).
+- **Paso 0 de la parte 1** (solo lectura): HEAD `a2135b5`, árbol limpio; huella del laboratorio `b5e46c60…`;
+  `odoo-dev 17 estado` (BD `lab_pns_ai_3996_17`, `CONF_HASH=c5c7138b608673bb`, no neutralizada) y `bd-lista` sin
+  `test_…`. Sin contradicciones con el diseño:
+  - a: `record_card` recibe el `env` de `attach_verification_chat_hints`. `_resolve_confirm` pasa
+    `env1 = api.Environment(cr1, confirmed_uid, context)` (`safe_operation.py:702`, usado en `:744`), sin `sudo`, con
+    `confirmed_uid = self.env.uid` (`:688`); `_resolve_execute` pasa `self.env` (`:853`, `:873`, `:883`, `:898` y
+    `:923`), en `sudo` porque la ruta busca el plan con `sudo()` (`controllers/verification_ui.py:24-26`), con el `uid`
+    de la petición y solo para el dueño (`:29`). `env(su=False)` es el usuario que hizo la operación; desde
+    Autorizaciones, el AI Administrator que confirma (decisión 253);
+  - b: ningún código del cliente busca por `id` un nodo del HTML saneado: los `getElementById` y `[id^=…]` son de
+    nodos del propio cliente; no hay `querySelector('#…')`, `aria-labelledby`, `aria-describedby` ni `url(#…)` en los JS
+    del Chatboo ni en los de pns_base; el servidor no escribe `id=` en el HTML del chat (solo `data-ai-dashboard-id`,
+    `relaxaicode_render_groups.py:115`); los `id` de `customer_360.py` y `pipeline.py` son de páginas aparte
+    (`page_url`); el Markdown del cliente no genera `id`;
+  - c: `chatboo_provider_id` en `:743`, `:784` y `:786`; `session` importado en `:14`; `session.uid` lo pone
+    `session_info` (`addons/web/models/ir_http.py:91`) y `@web/session` es `odoo.__session_info__`.
+
+| Efecto | Dónde | Tratamiento |
+|---|---|---|
+| Datos | usuario, partners, cuentas y una regla global (test del 51) | en el cursor del test, sin `commit` |
+| Navegador | `browser_js` del 50: nodos en `body` que el test quita al acabar | página `/web` de cada test |
+| Red, proveedor, hilos y bus | ninguno (`chatboo-auth-cue`: el systray lee del servidor del test) | — |
+| Cursores propios | ninguno | — |
+| `mock` | ninguno | la 182 no aplica |
+
+- **Archivos:**
+  - código (4): `pns_ai_chatboo/static/src/js/chatboo_formatters.js`, `chatboo_app.js` y `chatboo_choice_list.js`
+    (50), y `pns_ai_mcp/utils/ack_record_card.py` (51);
+  - tests (4): `pns_ai_chatboo/tests/test_seges_chatboo_sanitizer.py` y `pns_ai_mcp/tests/test_seges_ack_record_card.py`
+    (nuevos), y los dos `tests/__init__.py`, con el bloque de T10b al final.
+
+| Archivo | Líneas | sha256 |
+|---|---|---|
+| `.../js/chatboo_formatters.js` | 1221 | `2717b835b78156b829304e78a8925ca2a7602ab22b0ad0a5a1adb21a71f33f1c` |
+| `.../js/chatboo_app.js` | 4634 | `e30d5327469bb723bda54763a423583744366e02fa7e3e6a7e54c12f30349109` |
+| `.../js/chatboo_choice_list.js` | 149 | `c9a6ca67be3b98694c45f6a361c54f8503b9e77469dcf685ac5d041699f18d07` |
+| `.../utils/ack_record_card.py` | 168 | `2d2862f4b37f76143d1c73906eb868d7288cf9545d1199be7a4c9a8ac9364233` |
+| `.../test_seges_chatboo_sanitizer.py` | 365 | `d7cbec698fbbd7329ad6fdcd0a2957390cb9c91a24f0d85800cccee7c5bb10ff` |
+| `.../test_seges_ack_record_card.py` | 123 | `311ce59ea9a78e6a2266e7987ee4661d465078c8646e4ea4fac9f1739ae3aae9` |
+| `pns_ai_chatboo/tests/__init__.py` | 31 | `c47a5c886894b5dab2527f347829d314a3095f58207b7966cd3e0516828e5ba8` |
+| `pns_ai_mcp/tests/__init__.py` | 81 | `bdb54bb474b5a04c01044eb3eb991cb1636253869ba0db05ec75050c0ef3b1cc` |
+
+- **Cambios en el código** (sin diff de la 14; líneas nuevas de hasta 88 caracteres, contadas en caracteres; sin
+  operador `%`):
+  - 50, `chatboo_formatters.js` (3 marcadores): `id` sale de `_ALLOWED_ATTRS`; `_segesDropLayer`, nuevo, se llama al
+    final de `_cleanAttributes` y, con el `style` del propio elemento (CSSOM del documento inerte), quita `position`
+    si vale `fixed`, `sticky` o `-webkit-sticky`, y `z-index` y `pointer-events`; solo reescribe el `style` si había
+    alguna y lo quita si queda vacío (`_SEGES_LAYER_PROPS` y `_SEGES_LAYER_POSITION_RE`);
+  - 50, `chatboo_app.js` (8 marcadores, 4 de ellos «robustez», decisión 248): `_segesBodyCard`, nuevo, busca entre
+    los hijos directos de `body`; lo usan `_dropSafePlanCard` y `_showVerificationUI`; `_heldCardIds` consulta
+    `'body > [id^="pns_verif_"]'`; el `esc` de reserva escapa también `"` y `'`; `_segesProviderKey`, nuevo, da
+    `"chatboo_provider_id_" + session.uid`, que usan `_loadProviders` (que antes borra la clave antigua) y
+    `_selectProvider`;
+  - 50, `chatboo_choice_list.js` (1 marcador): `show` busca `pns_choice_<id>` solo entre los hijos directos de
+    `body`;
+  - 51, `ack_record_card.py` (2 marcadores; el interior, en dos líneas): `_seges_readable`, nuevo, dice si el
+    registro existe y el usuario lo puede leer (`env(su=False)`, `check_access_rights` y `_filter_access_rules`); en un
+    Many2one, `_value_text` devuelve `#id` si no es legible y solo entonces evita `placed_label` y `display_name`.
+    Durante la edición, el hook de lint rechazó un formato con `%` (UP031) y quedó `f'#{value.id}'`, como en el 49.
+- **Cambios en los tests** (etiqueta `seges_t10`; sin `cr.rollback()` ni `cr.commit()` sobre el cursor del test, sin
+  `assertRaises` con tupla y sin `mock`):
+  - `test_seges_chatboo_sanitizer.py`: `TestSegesChatbooSanitizer` (`HttpCase`, `browser_js`), 6 casos:
+    `test_t1_rules_hold` y `test_t2a_idempotent_and_live` (copiados del laboratorio, `[CHECK]`, decisiones 117 y 251);
+    `test_t2b_no_chat_controls` (los dos `id` y el `[id]` genérico de la 250; una línea explica la 240);
+    `test_layer_style_dropped` (`fixed`, `fixed !important`, `sticky`, `z-index` y `pointer-events` fuera; `color`,
+    `relative` y `absolute` intactos; idempotente); `test_server_controls_kept` (`[CHECK]`: los tres marcadores, con
+    el HTML que escribe el servidor, `relaxaicode_render_cards.py:154-156` y `:269-273`,
+    `relaxaicode_render_geo.py:121-129` y `relaxaicode_render_columns.py:311-317`);
+    `test_card_found_next_to_fake_id` (sin turno real: con un `id` falso dentro de un nodo que hace de burbuja,
+    `_showVerificationUI` pinta la real y le da el token, `_heldCardIds` da solo su id, `_dropSafePlanCard` quita la
+    real y no la falsa, y `ChatbooChoiceList.show` pinta la lista; los métodos se llaman con un `this` vacío porque
+    pintar no lo usa);
+  - `test_seges_ack_record_card.py`: `TestSegesAckRecordCard` (`TransactionCase`), 3 casos (decisión 252):
+    `test_unreadable_holder_by_id_execute_env` (env en `sudo` con el `uid` del usuario, el de `_resolve_execute`) y
+    `test_unreadable_holder_card_kept_confirm_env` (env del usuario sin `sudo`, el de `_resolve_confirm`): la tarjeta
+    sale, con `#id` y sin el nombre ni la dirección; `test_readable_holder_placed_label` (`[CHECK]`);
+  - cada fallo empieza por su etiqueta (`[HYPOTHESIS]`, `[CHECK]` o `[SETUP]`).
+- **`odoo-dev 17 actualizar pns_ai_chatboo,pns_ai_mcp`** (decisión 246; log `actualizar-20261130-004534.log`):
+  «RESULTADO: OK», 0 bloqueantes y 0 `ERROR`. Los cinco WARNING del fabricante de siempre. El servidor web se reinicia.
+- **Baterías** (desde el laboratorio):
+  - tres módulos, primera ejecución (log `tests-20261130-004652.log`): `1 failed … of 613`,
+    `test_card_found_next_to_fake_id` en `[SETUP]` («ChatbooApp or ChatbooChoiceList not loaded in /web»): el test
+    leía `.default` y el transpilador de la 17 guarda la exportación en `Symbol.for("default")`. Se corrige el test; el
+    código no cambia (decisión 249);
+  - tres módulos (log `tests-20261130-005146.log`): `0 failed, 0 error(s) of 613 tests`, «RESULTADO: OK», 0 `ERROR`.
+    Omitidos (19): los mismos de T10a. Por módulo: `pns_base` 1, `pns_ai_mcp` 486 y `pns_ai_chatboo` 126;
+  - `seges_pruebas_3996` (log `tests-20261130-005801.log`): `2 failed, 0 error(s) of 56 tests`
+    (`test_chat_before_odoo`, en `[SETUP]`, y `test_t2b_no_chat_controls`). En T2b ya no salen los dos `id`; quedan los
+    tres marcadores del servidor: `.o_ai_svg_card[data-ai-card]`, `.o_ai_cell_copy` y `a.o_ai_namelink` (decisiones 240
+    y 245).
+- **Por archivo:**
+
+| Archivo | Parche | Casos de T10b | Verdes |
+|---|---|---|---|
+| `test_seges_chatboo_sanitizer.py` | 50 | 6 (2 copiados, T2b adaptado y 3 nuevos) | 6 |
+| `test_seges_ack_record_card.py` | 51 | 3 | 3 |
+| **Total T10b** | | **9 nuevos** | **9** |
+
+- **Neutralizaciones** (decisión 141), con la batería del módulo de cada parche; copia previa en el scratchpad, F
+  previstas escritas antes de ejecutar ninguna, la batería solo si los archivos tenían el sha256 de R17 y sha256
+  comprobado al restaurar. Dan exactamente las F previstas y 0 E; las líneas `ERROR` son solo las de sus F (en N50,
+  también la del navegador de cada F) y la del resumen (decisión 152). Logs: `tests-20261130-010140.log` (N50) y
+  `tests-20261130-010529.log` (N51).
+
+| N | Qué se quita | Batería | F previstas | F obtenidas | Log |
+|---|---|---|---|---|---|
+| N50 | 3 JS de R17 (`7ecec15c…`, `e97d8ac0…`, `bc522010…`) | `pns_ai_chatboo` (126) | 3 | 3 | `…-010140.log` |
+| N51 | `ack_record_card.py` de R17 (`18544daf…`) | `pns_ai_mcp` (486) | 2 | 2 | `…-010529.log` |
+
+  - N50: `test_t2b_no_chat_controls` (los tres casos), `test_layer_style_dropped` (`fixed` y `fixed !important` se
+    quedan) y `test_card_found_next_to_fake_id` («the real card is not painted next to a fake id | the token went to
+    the fake: real | _dropSafePlanCard did not remove the real card only | the choice list is not painted next to a
+    fake id»); en verde, los `[CHECK]` `test_t1_rules_hold`, `test_t2a_idempotent_and_live` y
+    `test_server_controls_kept`. Restaurado: `2717b835…`, `e30d5327…` y `c9a6ca67…`;
+  - N51: los dos casos, en el env de ejecución y en el de confirmación, con la misma línea («Account Holder: seges_t10
+    ack hidden holder — seges_t10 ack hidden street 9»: el nombre y la dirección); en verde, el `[CHECK]`
+    `test_readable_holder_placed_label`. Restaurado: `2d2862f4…`;
+  - nada real ejecutado: ni proveedor, ni red, ni bus.
+- **Secretos en los logs:** no aplica; los tests no usan textos de prueba con secreto.
+- **Línea base final de la fase 2:** tres módulos, `0 failed, 0 error(s) of 613 tests`, 19 omitidos, «RESULTADO: OK»
+  (`tests-20261130-005146.log`); `pns_ai_mcp` sola, 486; `pns_ai_chatboo` sola, 126; `seges_pruebas_3996`,
+  `2 failed, 0 error(s) of 56 tests` (`tests-20261130-005801.log`): `test_t2b_no_chat_controls`, el resto aceptado de
+  F1-10, y el `[SETUP]` de la 202.
+- **Lint** (`python3 ~/.claude/hooks/odoo_lint.py --revisar`): `pns_ai_chatboo/`, 0 incidencias nuevas y 2
+  preexistentes; `pns_ai_mcp/`, 0 nuevas y 15 preexistentes (13 de `ack_record_card.py`); los dos tests nuevos, 0.
+  Esta vez el lint solo revisó los archivos cambiados, por eso las preexistentes no se comparan con las de T10a. El
+  lint no revisa JS y el equipo no tiene `node`: la sintaxis de los JS la comprueban los tests del navegador.
+- **Entorno:** comprobado antes y después. `odoo-dev 17 estado` igual (BD `lab_pns_ai_3996_17`,
+  `CONF_HASH=c5c7138b608673bb`, no neutralizada; solo cambia el tiempo del contenedor web, que `actualizar` reinició)
+  y `bd-lista` sin `test_…`. Huella de los `.py` de `seges_pruebas_3996`, `b5e46c60…`, igual antes y después. La BD
+  del laboratorio queda con el código de T10b (decisión 246).
+- **Registro:** en `docs/pendiente/parches_pns_ai.md`, las filas 50 (`F1-9`) y 51 (`ack_record_card`) de «Correcciones
+  de la fase 1», «Validado en el laboratorio» con `80c46e8`; F1-10, aceptado sin parche (decisión 240); sin
+  pendientes.
+- **Commits** (los hace Sergio): `[FIX]` `80c46e8` («[FIX] pns_ai_chatboo, pns_ai_mcp: parches 50 y 51 en la 17 (F1-9,
+  ack_record_card) (T10b)»), con los 3 JS y `ack_record_card.py`; `[ADD]` `be27e9c` («[ADD] pns_ai_chatboo,
+  pns_ai_mcp: tests de Seges de los parches 50 y 51 en la 17 (T10b)»), con los 2 tests y los 2 `tests/__init__.py`.
+  `[DOC]`, el de este registro y del cierre de la fase 2.
+- **Erratas** (como la 144; no se reescribe): el objetivo de 1 F al final de T10 (decisión 202; «Para las tandas
+  siguientes» de las secciones 12 a 15, y `plan_pns_ai_17.md`) es de 2 F: T2b sigue en rojo por el resto aceptado de
+  F1-10 (decisiones 240 y 245). El «0 F» de la sección 3 ya se anotó en la sección 16.
+- **Para el staging** (decisión 150; se actualizan `pns_ai_chatboo` y `pns_ai_mcp`):
+  1. el punto 2 de la lista de la fase 1 (sección 7), antes y después de actualizar: un mensaje del asistente con un
+     elemento con el `id` de la tarjeta de un plan pendiente y otro con `position:fixed`. Antes, ver si la tarjeta real
+     deja de pintarse y si el `fixed` sale de la burbuja; después, que la tarjeta se pinta y el `fixed` no sale. Fija
+     la gravedad de F1-9 (decisión 247);
+  2. el proveedor por usuario: dos usuarios en el mismo navegador eligen proveedores distintos; cada uno ve el suyo al
+     volver, y la primera vez tras actualizar, el de por defecto;
+  3. abrir y cerrar el chat, y abrir el análisis de la conversación, sin errores en la consola del navegador;
+  4. el acuse: un usuario solo en la compañía A confirma un plan que pone en un registro un Many2one a un partner de
+     la compañía B: el acuse muestra «#id», sin el nombre ni la dirección;
+  5. la tarjeta del plan intacta con un `id` falso en el mensaje (con un modelo que lo escriba a propósito): la tarjeta
+     real se pinta, se confirma y desaparece al resolverse.
+- **Para después:** lo que queda abierto tras la fase 2 está en `docs/pendiente/restos_pns_ai_17.md` (decisión 244).

@@ -52,7 +52,17 @@
   (F1-8), validado en el laboratorio (`[FIX]` `d7769a9` y `[ADD]` `117013c`); línea base, 0 F y 0 E de 594;
   laboratorio, 3 F de 56. T10 se parte en T10a (servidor) y T10b (cliente). T10a hecha (30/11/2026): parches 48
   (F1-11) y 49 (F1-12), validados en el laboratorio (`[FIX]` `5c1ec57` y `[ADD]` `1d4956c`; el código del 48 entró
-  en el `[ADD]`, decisión 239); línea base, 0 F y 0 E de 604; laboratorio, 2 F de 56. Sigue la tanda T10b.
+  en el `[ADD]`, decisión 239); línea base, 0 F y 0 E de 604; laboratorio, 2 F de 56. T10b hecha (30/11/2026):
+  parches 50 (F1-9) y 51 (`ack_record_card`, el resto de la 236), validados en el laboratorio (`[FIX]` `80c46e8` y
+  `[ADD]` `be27e9c`); F1-10, aceptado sin parche (decisión 240); línea base, 0 F y 0 E de 613; laboratorio, 2 F de 56
+  (no 1: T2b sigue en rojo por F1-10; errata en la sección 17 de la fase 2).
+
+  Fase 2 cerrada (30/11/2026): 33 parches validados en el laboratorio entre la 14 y la 17: los 21 de la 14 que se
+  portan, el 41 (E3, nuevo en la 17) y 11 correcciones de la fase 1 (el 40 y del 42 al 51). El registro numera del 1 al
+  51: de los otros 18, 15 están retirados porque los cubre el fabricante (del 1 al 6 en 3.1.879; 7 a 10, 13, 14, 23, 30
+  y 31, con su test de no regresión) y 3 no aplican en la 17 (35, 37 y 38). Línea base, 613 tests en verde; laboratorio,
+  2 F de 56; restos en `docs/pendiente/restos_pns_ai_17.md`. Sigue la fase 3 (staging) y, al final, el PR a `17.0` con
+  merge commit (decisión 114).
 
 ## Decisiones (Sergio, 22 y 23/11/2026)
 
@@ -103,7 +113,7 @@ Referencia de la 14 para comparar: `/home/soporte/pns_fabricante/3.1.973` (1.2.6
    (`ir_ui_view_patch.py`, assets, rutas JSON, cliente de Chatboo), con el criterio de los PNS. Alcance y etapas:
    `docs/pendiente/fase1_pns_ai_17_3996.md`. Hecha el 24/11/2026; el enlace con la fase 2, en su sección 8.
 3. **Fase 2:** portar y aplicar los parches en esta rama, con sus tests. Tandas y estado:
-   `docs/pendiente/fase2_pns_ai_17_3996.md`.
+   `docs/pendiente/fase2_pns_ai_17_3996.md`. Cerrada el 30/11/2026; los restos, en `docs/pendiente/restos_pns_ai_17.md`.
 4. **Fase 3:** staging en la 17, cliente y merge commit en `17.0`.
 
 ## Abierto
