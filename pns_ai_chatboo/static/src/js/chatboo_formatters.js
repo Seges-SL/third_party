@@ -132,7 +132,9 @@ var _DROP_WITH_CHILDREN = {
 var _ALLOWED_ATTRS = {
     alt: 1, 'aria-hidden': 1, 'aria-label': 1, class: 1, colspan: 1,
     cx: 1, cy: 1, d: 1, dir: 1, disabled: 1, fill: 1, 'fill-opacity': 1,
-    height: 1, href: 1, id: 1, lang: 1, offset: 1, opacity: 1,
+    // Seges: parche 50 (F1-9, seguridad). Ver docs/pendiente/parches_pns_ai.md
+    // No id: the chat finds its own cards by id (pns_verif_*, pns_choice_*).
+    height: 1, href: 1, lang: 1, offset: 1, opacity: 1,
     points: 1, preserveaspectratio: 1, r: 1, rel: 1, role: 1, rowspan: 1,
     rx: 1, ry: 1, scope: 1, src: 1, 'stop-color': 1, 'stop-opacity': 1,
     stroke: 1, 'stroke-opacity': 1, 'stroke-width': 1, style: 1, target: 1,
@@ -221,6 +223,34 @@ function _isAllowedAttrName(name) {
     return name.indexOf('data-') === 0 || name.indexOf('aria-') === 0;
 }
 
+// Seges: parche 50 (F1-9, seguridad). Ver docs/pendiente/parches_pns_ai.md
+// Assistant content stays inside its bubble and under the chat's own layers:
+// no fixed or sticky position, no z-index and no pointer-events. The style
+// is only rewritten when one of them is there; an empty one goes away.
+var _SEGES_LAYER_PROPS = ['z-index', 'pointer-events'];
+var _SEGES_LAYER_POSITION_RE = /^(?:fixed|sticky|-webkit-sticky)$/i;
+
+function _segesDropLayer(el) {
+    var style = el.style;
+    if (!style || !el.hasAttribute('style')) {
+        return;
+    }
+    var touched = false;
+    if (_SEGES_LAYER_POSITION_RE.test(style.getPropertyValue('position').trim())) {
+        style.removeProperty('position');
+        touched = true;
+    }
+    _SEGES_LAYER_PROPS.forEach(function (prop) {
+        if (style.getPropertyValue(prop) !== '') {
+            style.removeProperty(prop);
+            touched = true;
+        }
+    });
+    if (touched && !style.length) {
+        el.removeAttribute('style');
+    }
+}
+
 function _cleanAttributes(el, tag) {
     var attrs = Array.prototype.slice.call(el.attributes);
     for (var i = 0; i < attrs.length; i++) {
@@ -240,6 +270,8 @@ function _cleanAttributes(el, tag) {
             el.removeAttribute(attrs[i].name);
         }
     }
+    // Seges: parche 50 (F1-9, seguridad). Ver docs/pendiente/parches_pns_ai.md
+    _segesDropLayer(el);
     if (tag === 'A' && (el.getAttribute('target') || '').toLowerCase() === '_blank') {
         var rel = (el.getAttribute('rel') || '').toLowerCase();
         if (rel.indexOf('noopener') < 0) {

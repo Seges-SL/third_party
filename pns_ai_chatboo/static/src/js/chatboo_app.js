@@ -96,6 +96,18 @@ function chatbooFileIcon(mimetype, name) {
     return "fa-file-o";
 }
 
+// Seges: parche 50 (F1-9, seguridad). Ver docs/pendiente/parches_pns_ai.md
+// The plan card is a direct child of <body>; nothing from a message is.
+function _segesBodyCard(id) {
+    const kids = document.body ? document.body.children : [];
+    for (let i = 0; i < kids.length; i++) {
+        if (kids[i].id === id) {
+            return kids[i];
+        }
+    }
+    return null;
+}
+
 /** Renders server-side (Python) HTML without going through the t-out sanitizer (O19). */
 class ChatbooHtmlRenderer extends Component {
     static template = xml`<div class="o_chatboo_content" t-ref="root"/>`;
@@ -740,7 +752,12 @@ class ChatbooApp extends Component {
             if (providerRes && providerRes.status === "ok") {
                 this.state.providers = providerRes.providers || [];
                 this._refreshUsageChips();
-                const savedProvider = parseInt(localStorage.getItem("chatboo_provider_id"), 10);
+                // Seges: parche 50 (F1-9, robustez).
+                // Ver docs/pendiente/parches_pns_ai.md
+                // One choice per user: the old shared key is dropped once read.
+                localStorage.removeItem("chatboo_provider_id");
+                const savedProvider = parseInt(
+                    localStorage.getItem(this._segesProviderKey()), 10);
                 if (savedProvider && this.state.providers.some((p) => p.id === savedProvider)) {
                     this.state.selectedProviderId = savedProvider;
                 } else {
@@ -778,12 +795,18 @@ class ChatbooApp extends Component {
         this.state.providerMenuOpen = false;
     }
 
+    // Seges: parche 50 (F1-9, robustez). Ver docs/pendiente/parches_pns_ai.md
+    _segesProviderKey() {
+        return "chatboo_provider_id_" + session.uid;
+    }
+
     _selectProvider(id) {
         this.state.selectedProviderId = id || null;
+        // Seges: parche 50 (F1-9, robustez). Ver docs/pendiente/parches_pns_ai.md
         if (id) {
-            localStorage.setItem("chatboo_provider_id", String(id));
+            localStorage.setItem(this._segesProviderKey(), String(id));
         } else {
-            localStorage.removeItem("chatboo_provider_id");
+            localStorage.removeItem(this._segesProviderKey());
         }
         this._syncSelectedProviderHeader();
         this.state.providerMenuOpen = false;
@@ -1864,7 +1887,8 @@ class ChatbooApp extends Component {
     _heldCardIds(except) {
         // Cards this screen paints with their token: the server leaves it alone.
         const ids = [];
-        document.querySelectorAll('[id^="pns_verif_"]').forEach(function (el) {
+        // Seges: parche 50 (F1-9, seguridad). Ver docs/pendiente/parches_pns_ai.md
+        document.querySelectorAll('body > [id^="pns_verif_"]').forEach(function (el) {
             const id = el.id.slice("pns_verif_".length);
             if (id && id !== except && el.dataset.confirmToken) {
                 ids.push(id);
@@ -1894,7 +1918,8 @@ class ChatbooApp extends Component {
         if (!verificationId || status === "pending") {
             return;
         }
-        const card = document.getElementById("pns_verif_" + verificationId);
+        // Seges: parche 50 (F1-9, seguridad). Ver docs/pendiente/parches_pns_ai.md
+        const card = _segesBodyCard("pns_verif_" + verificationId);
         if (card) {
             card.remove();
         }
@@ -1966,7 +1991,8 @@ class ChatbooApp extends Component {
         // Box B: write confirmation panel (plain DOM, does not depend on the bus).
         // Safe: the button calls the auth='user' endpoint; the AI does not have the session.
         const self = this;
-        const existing = document.getElementById("pns_verif_" + evt.verification_id);
+        // Seges: parche 50 (F1-9, seguridad). Ver docs/pendiente/parches_pns_ai.md
+        const existing = _segesBodyCard("pns_verif_" + evt.verification_id);
         if (existing) {
             if (evt.confirm_token) {
                 existing.dataset.confirmToken = evt.confirm_token;
@@ -2336,10 +2362,13 @@ class ChatbooApp extends Component {
         if (!rows.length) {
             return;
         }
+        // Seges: parche 50 (F1-9, robustez). Ver docs/pendiente/parches_pns_ai.md
+        // The fallback ends up in title="…" too: quotes are escaped as well.
         const esc = (s) => (stats && stats.esc)
             ? stats.esc(s)
             : String(s == null ? "" : s)
-                .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+                .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
         const latest = rows[rows.length - 1];
         const modelLabel = (latest.model || latest.provider)
             ? [latest.model, latest.provider].filter(Boolean).join(" · ")

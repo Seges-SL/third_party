@@ -37,6 +37,15 @@ def _date_text(env, value, is_datetime):
         return _short(value)
 
 
+# Seges: parche 51 (ack_record_card, seguridad). Ver docs/pendiente/parches_pns_ai.md
+def _seges_readable(env, record):
+    """Whether the user may read ``record``: it exists, ACL and record rules."""
+    target = env(su=False)[record._name].browse(record.id)
+    if not target.check_access_rights('read', raise_exception=False):
+        return False
+    return bool(target.exists()._filter_access_rules('read'))
+
+
 def _value_text(env, rec, name, meta):
     """What a person would read in the form, not what the column stores."""
     ftype = meta.get('type')
@@ -47,6 +56,12 @@ def _value_text(env, rec, name, meta):
     if ftype == 'many2one':
         if not value:
             return None
+        # Seges: parche 51 (ack_record_card, seguridad).
+        # Ver docs/pendiente/parches_pns_ai.md
+        # placed_label reads with sudo (name and address): readable ids only;
+        # for the others, the id, and no display_name that the user cannot read.
+        if not _seges_readable(env, value):
+            return f'#{value.id}'
         # A related record is worth its address: the name alone does not say
         # which of the two companies with those words this one is.
         return placed_label(env, value._name, value.id) or _short(value.display_name)

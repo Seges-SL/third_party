@@ -14,8 +14,13 @@
         if (!choiceId) {
             return;
         }
-        if (document.getElementById("pns_choice_" + choiceId)) {
-            return;
+        // Seges: parche 50 (F1-9, seguridad). Ver docs/pendiente/parches_pns_ai.md
+        // The list is a direct child of <body>; nothing from a message is.
+        var kids = document.body ? document.body.children : [];
+        for (var k = 0; k < kids.length; k++) {
+            if (kids[k].id === "pns_choice_" + choiceId) {
+                return;
+            }
         }
         var items = evt.items || [];
         var card = document.createElement("div");
