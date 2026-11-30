@@ -217,6 +217,8 @@ Detalle:
 
 Solo las referencias; el contenido, en cada sitio.
 
+- **Staging:** la lista única de comprobaciones, reunida de estas listas, y sus resultados, en
+  `docs/pendiente/staging_pns_ai_17.md` (decisiones 254 a 262).
 - **Fase 1:** sección 7, «Lista de comprobaciones del staging de la fase 3» (decisión 102), puntos 1 a 5 (F1-8, F1-9,
   F1-11 y PNS-84).
 - **Fase 2** (decisión 150; cada lista dice qué módulos se actualizan):

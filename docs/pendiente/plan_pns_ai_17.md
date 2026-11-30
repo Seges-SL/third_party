@@ -64,6 +64,9 @@
   2 F de 56; restos en `docs/pendiente/restos_pns_ai_17.md`. Sigue la fase 3 (staging) y, al final, el PR a `17.0` con
   merge commit (decisión 114).
 
+  Fase 3 en marcha (30/11/2026): plan del staging en `docs/pendiente/staging_pns_ai_17.md` (decisiones 254 a
+  262).
+
 ## Decisiones (Sergio, 22 y 23/11/2026)
 
 1. **Base:** la versión actual de la rama 17.0 del fabricante (descargada el 23/11/2026), no la entrega `pns_o19` del
