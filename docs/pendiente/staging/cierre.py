@@ -31,7 +31,7 @@ def main():
     )
     estados = {}
     for plan in planes:
-        estado = str(plan["state"]) if "state" in plan._fields else "?"
+        estado = str(plan.status)
         estados[estado] = estados.get(estado, 0) + 1
     resumen = ",".join(f"{k}={v}" for k, v in sorted(estados.items()))
     print("CIERRE|planes|" + str(len(planes)) + "|" + resumen)

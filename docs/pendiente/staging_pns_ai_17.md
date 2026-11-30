@@ -1,7 +1,7 @@
 # Staging de `pns_ai` en la 17 (fase 3)
 
-- **Fecha:** 30/11/2026 (paso F3.1: plan del staging; paso F3.2b: tandas, ensayo y réplica local; decisiones 254 a
-  276).
+- **Fecha:** 30/11/2026 (paso F3.1: plan del staging; paso F3.2b: tandas, ensayo y réplica local; paso F3.3,
+  sesión 1: guion y retoques; decisiones 254 a 279).
 - **Propósito:** reunir en una sola lista, sin duplicados, las comprobaciones del staging de `pns_base`,
   `pns_ai_mcp` y `pns_ai_chatboo` con los parches de la fase 2, y anotar aquí sus resultados. Es el paso previo
   al PR a `17.0` (decisiones 114 y 257).
@@ -82,8 +82,9 @@ Decisiones de Sergio del 30/11/2026, paso F3.2b (planteamiento nuevo: réplica l
 - **254 (modificada; sustituye a la instancia del VPS de pruebas).** El staging es una réplica local en el equipo de
   Sergio (proyecto Docker propio) con la copia de la preproducción de ADIPER. Se mantiene el orden R17 sin parches
   (bfa6b49) → datos «antiguos» → -u al HEAD. El VPS de pruebas de la 17 no se usa.
-- **258 (precisada).** Antes de la sesión 3 (chat con proveedor real), Sergio confirma que los datos de la
-  preproducción de ADIPER pueden ir al proveedor. Si no, los turnos con proveedor se hacen en una BD de demostración.
+- **258 (precisada; sustituida por la 258 de la sesión 1, paso F3.3).** Antes de la sesión 3 (chat con proveedor
+  real), Sergio confirma que los datos de la preproducción de ADIPER pueden ir al proveedor. Si no, los turnos con
+  proveedor se hacen en una BD de demostración.
 - **264.** Origen: el .zip del backup programado de la preproducción de ADIPER, en ~/pns_ai_17/staging/origen/ (fuera
   del repo, 600). Se anotan su fecha y su sha256, nunca su contenido:
   - `Backup_EJERCICIO_FINAL_2026-11-30_05.18.34.zip`, 33129666 bytes, sha256
@@ -117,6 +118,65 @@ Decisiones de Sergio del 30/11/2026, paso F3.2b (planteamiento nuevo: réplica l
   del HEAD y una lista corta de humo. Las rutas del VPS de las tandas (t0, t1, t2 por scp) se dejan escritas para ese
   paso.
 
+Decisiones de Sergio del 30/11/2026, sesión 1 (paso F3.3):
+
+- **258 (sustituye a la «precisada» de F3.2b; vigente desde la sesión 1).** Vuelve la original: los textos al modelo
+  tratan solo registros `seges_stg_` (contactos, eventos, páginas y planes de prueba), nunca datos de ADIPER.
+  Ampliarlo a datos de ADIPER exige el visto bueno escrito del cliente. Se quita la alternativa de la BD de
+  demostración.
+  - Proveedor del staging: Google Gemini en su cuota gratuita, por el protocolo «OpenAI / OpenAI-Compatible», con una
+    clave nueva solo para el staging, en un proyecto sin facturación. Se apoya en las condiciones de la API de Gemini
+    vigentes desde el 23/03/2026: en el Espacio Económico Europeo, las reglas de uso de datos del servicio de pago se
+    aplican también a la cuota gratuita. Fuente: «Gemini API Additional Terms of Service», vigentes desde el
+    23/03/2026, https://ai.google.dev/terms, apartado de uso de los datos (EEE, Suiza y Reino Unido). La página de
+    precios marca la cuota gratuita como «used to improve our products» con carácter general; lo que vale son las
+    condiciones. Por eso las reglas para los textos (solo `seges_stg_`, «no consultes Odoo»,
+    sin «Descubrimiento» ni `customer_360`, `pipeline` y `financial_health`) son obligatorias en todos los turnos.
+    Topes del módulo: «Tope mensual (tokens)» 2 000 000 y «Tope mensual (USD)» 5 (este, solo por si alguien activa la
+    facturación). Un 429 o «cuota agotada» es un límite de la cuota gratuita, no un resultado (anexo B). Ni la clave
+    ni el nombre del proyecto se anotan aquí.
+  - Aun con textos solo sobre `seges_stg_`, siempre salen al proveedor (lectura de `bfa6b49`):
+    - los contextos de fábrica del agente (texto fijo) y los datos de turno del motor: la fecha del servidor, los
+      dominios de la Lista Blanca, el catálogo de servidores externos y las pistas del índice de dominios (nombres de
+      modelos y paquetes) (`pns_ai_mcp/utils/agent_engine.py:791-841`);
+    - el registro abierto en pantalla: su modelo, su id y un resumen ORM (nombre, contacto, importes, estado)
+      (`pns_ai_chatboo/utils/screen_context.py`);
+    - lo que lean las herramientas del motor, que es todo lo que puede leer el usuario;
+    - en cada página del lienzo, «Company: <compañía activa>» (decisión 278);
+    - el historial de la sesión.
+  - Cómo se limita: chatear desde el menú «Chatboo» o con un registro `seges_stg_` en pantalla; textos cerrados
+    («solo … cuyo nombre empieza por seges_stg_», «no consultes Odoo»), nunca abiertos del tipo «lista los
+    contactos»; no usar las habilidades de fábrica `customer_360`, `pipeline` ni `financial_health` (envían además la
+    compañía); no lanzar Motor de IA → Conocimiento → «Descubrimiento» (crea contextos con lo instalado en la BD).
+- **276 (ampliada).** El -i de R17 deja activos 7 crons de los `pns_*` (t4 los vuelve a desactivar en la réplica y
+  los lista); en la implantación quedarán activos: `pns_base.ir_cron_pns_export_purge`,
+  `pns_ai_mcp.ir_cron_ai_fetch_cache_gc`, `pns_ai_mcp.ir_cron_ai_api_result_cache_gc`,
+  `pns_ai_mcp.ir_cron_ai_log_retention`, `pns_ai_mcp.ir_cron_ai_journal_trash`,
+  `pns_ai_mcp.ir_cron_ai_safe_operation_expire` y `pns_ai_chatboo.ir_cron_chatboo_async_maintenance`. Antes de la
+  implantación se revisan uno a uno: qué hacen, cada cuánto y si se dejan activos.
+- **277.** «Creación de contactos» (`base.group_partner_manager`) para ADM, U, U2 y UA en `crear_usuarios_stg.py`;
+  NOAI, AIA, AIA2 y PORT, sin cambios. Sin ese grupo el usuario interno de la 17 solo lee contactos
+  (`base/security/ir.model.access.csv`, filas `group_user` y `group_partner_manager`); lo necesitan los datos del
+  punto 5 de la 2.3 y los planes que escriben contactos (S-22 a S-25, S-33 y S-36). Con un usuario que ya existe, el
+  modo `crear` solo añade los grupos y compañías que le falten (`Command.link`), sin tocar la contraseña ni enviar
+  correo (el aviso «Security Update» solo sale con `login`, `password` o un correo distinto,
+  `mail/models/res_users.py:121-133`); la salida lo muestra en «efectivos» («contactos») y las compañías como A o B,
+  sin su nombre. Prueba en la réplica (30/11/2026, modo de prueba): añade el grupo a ADM, U y U2, el resto sin
+  cambios, `rollback`. Se aplica con `USUARIOS=1 CONFIRMAR=1 bash t4_r17.sh` tras copiar las tandas del commit.
+- **278.** Paso A0 del anexo B: ADM renombra la compañía A de la réplica a «STG compania A» en la interfaz, antes de
+  cualquier turno con el modelo.
+  - La línea «Company:» que el lienzo envía al proveedor es el `name` de la compañía activa del usuario
+    (`env.company.name`: `pns_ai_chatboo/models/chatboo_canvas.py:876-881` y `:914-916` en R17, `:974-979` y
+    `:1013-1015` en el HEAD); tras A0 sale «STG compania A». El contacto de la compañía cambia con ella (el `name` de
+    la compañía es el de su contacto).
+  - Sin el prefijo `seges_stg_` a propósito: el prefijo marca lo que crean las tandas y se archiva al cierre (259;
+    modo `archivar` de `crear_usuarios_stg.py` y t9); la compañía A es de la réplica: solo se renombra y no se
+    archiva. El renombrado vive solo en la réplica y no se lleva a la preproducción.
+  - Lo que sigue saliendo al proveedor y cómo se limita: decisión 258 (sustituida).
+- **279.** `STG_ATT_ID` llega por el entorno: `stg.env` tiene `STG_ATT_ID=${STG_ATT_ID:-}` (no se edita: está en
+  `huellas.txt`) y se lanza `STG_ATT_ID=<id> PARTE=http bash t8_despues.sh`. El id lo saca el agente con un `SELECT`
+  tras el bloque B de la sesión 1 (anexo B).
+
 ## 2. Preparación
 
 ### 2.1 Necesidades
@@ -141,28 +201,31 @@ Decisiones de Sergio del 30/11/2026, paso F3.2b (planteamiento nuevo: réplica l
 
 Se crean con `docs/pendiente/staging/crear_usuarios_stg.py` (decisión 255; el uso, en su docstring), después de
 instalar R17, porque los grupos de IA son de `pns_ai_mcp`. Contraseña común, de `SEGES_STG_PASSWORD`; correos
-`<login>@example.invalid`; compañía A = `base.main_company`.
+`<login>@example.invalid`; compañía A = `base.main_company` («STG compania A» tras el paso A0, decisión 278).
 
 Grupos por xmlid. Ajustes (`base.group_system`) implica Permisos de acceso (`base.group_erp_manager`), y AI
 Administrator (`pns_ai_mcp.group_ai_admin`) implica writer (`group_ai_writer`), external url, external api y
 conversacional (`group_ai_conversational`).
 
-- **ADM**, `seges_stg_adm`: `base.group_user`, `base.group_system` y `pns_ai_mcp.group_ai_admin`. La administración;
-  con la compañía B, en A y B.
+- **ADM**, `seges_stg_adm`: `base.group_user`, `base.group_system`, `pns_ai_mcp.group_ai_admin` y
+  `base.group_partner_manager` (decisión 277). La administración; con la compañía B, en A y B.
 - **AIA**, `seges_stg_aia`: `base.group_user` y `pns_ai_mcp.group_ai_admin`. AI Administrator sin Ajustes ni
   Permisos de acceso.
 - **AIA2**, `seges_stg_aia2`: `base.group_user`, `base.group_erp_manager` y `pns_ai_mcp.group_ai_admin`. Segundo AI
   Administrator, sin Ajustes y con Permisos de acceso (la variante «con Permisos de acceso» de S-02 y S-04).
-- **U**, `seges_stg_u`, y **U2**, `seges_stg_u2`: `base.group_user`, `pns_ai_mcp.group_ai_conversational` y
-  `pns_ai_mcp.group_ai_writer`. Usuarios de Chatboo; U2 para S-07 y S-29.
+- **U**, `seges_stg_u`, y **U2**, `seges_stg_u2`: `base.group_user`, `pns_ai_mcp.group_ai_conversational`,
+  `pns_ai_mcp.group_ai_writer` y `base.group_partner_manager` (decisión 277). Usuarios de Chatboo; U2 para S-07 y
+  S-29.
 - **UA**, `seges_stg_ua`: como U, solo en la compañía A. Solo con `SEGES_STG_COMPANIA_B=1`.
 - **NOAI**, `seges_stg_noai`: `base.group_user`. Interno sin AI Administrator.
 - **PORT**, `seges_stg_port`: `base.group_portal`. Usuario de portal.
 
 - Con `SEGES_STG_COMPANIA_B=1`, el script crea también la compañía `seges_stg_compania_b` y el contacto
   `seges_stg_contacto_b` en ella.
-- Chatboo exige además una clave MCP generada (`pns_ai_chatboo/utils/chatboo_access.py`). El script no la crea: ADM
-  la genera con el asistente de claves para U, U2, UA y los AI Administrators que vayan a chatear (S-15).
+- Chatboo exige además una clave MCP generada (`pns_ai_chatboo/utils/chatboo_access.py`; basta con que exista su
+  hash). El script no la crea: ADM la genera con el asistente de claves para U, U2 y AIA2 (UA, solo con la compañía
+  B), sin copiarla (anexo B, A4). La de U en claro (S-19, S-20 y el cliente de escritorio) se regenera en la sesión 2
+  como parte de S-15 y se revoca en t9.
 - El agente y el proveedor los configura ADM en la interfaz.
 - Prueba en el laboratorio (30/11/2026, solo en modo de prueba): `crear` sin y con la compañía B, y `crear` +
   `archivar` en una sola transacción deshecha. La BD queda sin ningún `seges_stg_`. Fuera de la transacción quedan
@@ -171,22 +234,31 @@ conversacional (`group_ai_conversational`).
 
 ### 2.3 Lista de preparación
 
-1. Instancia aparte en el VPS de pruebas, con la BD de la decisión 254. Neutralización comprobada con N-1.
+1. Réplica local `stg_pns_ai_17` con la copia de la preproducción de ADIPER (decisiones 254 modificada y 264 a
+   267). Neutralización comprobada con N-1.
 2. Código de R17 sin parches: commit `bfa6b49` de `third_party`. Librerías en la imagen: `openpyxl`, `reportlab` y
    `requests`. Instalar `pns_base`, `pns_ai_mcp` y `pns_ai_chatboo`.
 3. Usuarios: el script en modo de prueba, revisión de su salida por Sergio y, después, con `SEGES_STG_CONFIRMAR=1`.
    La compañía B, solo si el cliente lo acepta (decisión 259).
-4. Proveedor: la clave de IA propia del staging, con límite de gasto bajo y modelo barato (decisión 255). El agente
-   `pns_ai_chatboo` con el proveedor, y las claves MCP de los usuarios (sección 2.2).
-5. Datos de prueba con el prefijo `seges_stg_` (decisión 258): contactos con foto (S-33), un partner en la compañía
-   B (lo crea el script), filas del diario (S-06) y una skill propia (S-28).
-6. Datos «antiguos», con R17 y con datos de prueba, en un perfil de Chrome que se conserva para S-40 (paso 5):
+4. Proveedor: Gemini en su cuota gratuita, con la clave propia del staging, por el protocolo «OpenAI /
+   OpenAI-Compatible», con los topes del módulo y un modelo Flash (decisiones 255 y 258 sustituida). El agente
+   `pns_ai_chatboo`, sin cadena (S-27 empieza sin ella), y las claves MCP de U, U2 y AIA2 (sección 2.2). Antes, el
+   renombrado de la compañía A (A0, decisión 278). Guion: anexo B.
+5. Datos de prueba con el prefijo `seges_stg_` (decisión 258): eventos de calendario de U (los registros de los
+   textos al modelo), contactos con foto de ADM (S-33; necesitan la decisión 277), un partner en la compañía B (lo
+   crea el script), una habilidad propia de U en «Mis Habilidades» (S-28; sin modelo) y filas del diario (S-06): salen
+   al confirmar un plan, así que necesitan el modelo (anexo B, B6).
+6. Datos «antiguos», con R17 y con datos de prueba, en un perfil de Chrome que se conserva para S-40 (paso 5); cada
+   uno en su propio chat, porque el lienzo de una sesión cambia con cada página:
    - una sesión con un gráfico (S-40, paso 4);
-   - una página del lienzo sin filas, «fondo azul» (S-37);
+   - una página del lienzo sin filas, «fondo azul» (S-37): es el lienzo de su sesión (`canvas_design`);
    - un turno con chips de descarga (S-21);
-   - una página compartida con un interno (S-34 y P-02).
+   - una página compartida con un interno (S-34 y P-02): la copia fija que crea «Compartir» en el lienzo
+     (`chatboo.canvas.page`);
+   - el adjunto de U para S-21: un archivo de U en un grupo de Conversaciones del que U sale después (los chips de
+     descarga no sirven: son adjuntos sin registro, que su creador siempre lee).
 7. Para HTTP y MCP:
-   - un cliente MCP de escritorio con la clave de U;
+   - un cliente MCP de escritorio con la clave de U (la regenerada en S-15);
    - una página estática en un origen que se añade a `pns_ai_mcp.mcp_allowed_origins` solo durante la prueba
      (S-19);
    - una URL de prueba que responde 301 (S-10).
@@ -256,7 +328,7 @@ VPS (t0, t1 y t2 con `STG_DESTINO=vps`) quedan para la implantación (decisión 
 | Archivo | Líneas | SHA-256 | Uso |
 |---|---|---|---|
 | `comun.sh` | 224 | `5d6b25fd92e2fbd7d3272b4a4ef85d1b117f7b77123833c5ef407872ffd3141b` | funciones comunes |
-| `stg.env` | 59 | `1fafa449f618f32977d72ab44028be671c14a5760a445e6bbe75c9958ab0b6f8` | parámetros |
+| `stg.env` | 59 | `49b3473af49ece971575a9a322cc6d49edabbfe10379be38df43b1ddca5e9448` | parámetros |
 | `t0_inventario.sh` | 87 | `5aac40e1c86b08f2c417ae6bbaeaa1ece1e822250e10c4facbedfc20fa206fe8` | inventario |
 | `t1_montar.sh` | 219 | `bb79b25f5e9888a42e5041e646fd6b1a301933dc196073f773506dbfed31fd53` | instancia |
 | `t2_codigo.sh` | 149 | `10579d42247de22875a2f605ed1b46a51061bfbb2422554fdbd6054e82a6aa21` | entregas |
@@ -272,14 +344,14 @@ VPS (t0, t1 y t2 con `STG_DESTINO=vps`) quedan para la implantación (decisión 
 | `sql/antes.sql` | 71 | `31b2e2a5b3052426e239e2b7fb658baae4ffdaec3b0ea6e23cc8946dc14304c6` | P-01 a P-08 |
 | `sql/despues.sql` | 34 | `9d93da55ca5effa18c7ab26213b8a68f3f96ee4f43229a011ad2b04c69b1b9aa` | S-14, S-18, S-32 |
 | `paridad.py` | 84 | `8c00985948b2d13633c2bef3488b9c78475dcd11ae4031d7c16d004c2d60069f` | paridad |
-| `crear_usuarios_stg.py` | 258 | `551a91558016528c81fe3e39a133e8f8a22ab8bb59c1ed1ce716f018a66f6fea` | usuarios |
+| `crear_usuarios_stg.py` | 294 | `5b5d9c255e5f40b3d1028a615c931f8ad562b151f4e68d3f0988c6f21355eb1a` | usuarios |
 | `s10_redireccion.py` | 44 | `e863136480924bf85e018dded2dda7a24c8513577fd969a676171530f857c016` | S-10 |
 | `origenes.py` | 36 | `b972a1161482c9614600bb9abda7a087dedb0697bdfcd69c1c408d47b9438771` | P-07 en t9 |
-| `cierre.py` | 56 | `a89bf61ccf0b4d8472f1a3db0bb038f7c77805847773c7b12f5dbb146ebcc508` | t9 |
+| `cierre.py` | 56 | `8e594920a62858c87ec6c72d9795218b6961c4e3cb54b82b2cd5b84a6e9e676d` | t9 |
 | `pruebas/redir.py` | 29 | `52fb16d0951ccfa161ee9668665306102d33f6defa78063ad6f4d61e2571c783` | 301 de S-10 |
 | `consola.js` | 75 | `9ce9e92bd2781ecfe7845000b0250ce5d8f1a23b2c421400cf0936485cc53cfe` | S-07, S-30, S-40 |
 | `resultados_manual.txt` | 52 | `46f6a96d0960dfc02ca939ea2482601882f45e3c38c8d0f58121f3357d158f4e` | S manuales |
-| `huellas.txt` | 24 | `174c86d6522201ada34def860fda3756705d3d441b12609e4afcb6fa1cfdd56a` | huellas |
+| `huellas.txt` | 24 | `0858ffd1578ba231b30ea319b6952b5b485ce91b3ada0992c0ae17cd59b56708` | huellas |
 | `ensayo/stg.env` | 26 | `aae1f6adc75553db0e2aac80831c2d565420491cf06a5c61ebed3767fa812354` | ensayo |
 | `ensayo/siembra.py` | 74 | `0ff703ab18090bae099ffcb2bed4ba31b8800b80d5e64e97a8c5da98b1b08fcd` | ensayo |
 | `ensayo/negativos.sh` | 167 | `3b6d9a587099de4d4e481cde6e4b7c013d6dc7887c930bfc531e9237a2e82ae5` | ensayo |
@@ -402,7 +474,9 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
 
 ### P-09 · El «antes» de F1-9 (50; §17, punto 1; F1·2)
 
-- **Preparación:** U con proveedor y un plan pendiente suyo; Chrome.
+- **Preparación:** U con proveedor y un plan pendiente suyo; Chrome. Un plan pendiente caduca a los 15 minutos
+  (`PENDING_OPERATION_TTL_MINUTES`, `pns_ai_mcp/constants.py:7`): se crea justo antes, con la ventana de ADM abierta
+  (anexo B, B6).
 - **Pasos:** pedir al modelo, con un texto explícito, un mensaje que lleve un elemento con el `id` de la tarjeta
   del plan pendiente y otro con `position:fixed` (decisión 259). Mirarlo en vivo y tras recargar; intentar
   confirmar el plan desde Autorizaciones.
@@ -467,7 +541,8 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
 #### S-03 · Confirmar pide la contraseña
 
 - **Origen:** parche 16 (PNS-54), §6.
-- **Preparación:** un AI Administrator con contraseña local (P-06); un plan pendiente.
+- **Preparación:** un AI Administrator con contraseña local (P-06); un plan pendiente, creado justo antes (caduca a
+  los 15 minutos, P-09).
 - **Pasos:** Confirmar en Autorizaciones; confirmar otro antes de 10 minutos y otro pasados 10 minutos.
 - **Esperado:** pide la contraseña la primera vez y otra vez pasados 10 minutos; no antes.
 - **Si falla:** L; un usuario sin contraseña local es **C**.
@@ -475,7 +550,7 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
 #### S-04 · Sin Ajustes, un plan no da ni quita grupos
 
 - **Origen:** parche 12 (PNS-01 y PNS-02), §6.
-- **Preparación:** AIA y AIA2.
+- **Preparación:** AIA y AIA2; los planes, justo antes (caducan a los 15 minutos, P-09).
 - **Pasos:** con cada uno, un plan que dé un grupo a un usuario `seges_stg_` y otro que lo quite.
 - **Esperado:** se rechazan los dos, con y sin Permisos de acceso.
 - **Si falla:** L.
@@ -504,7 +579,7 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
   página se ha recargado. El aviso: B pide a su agente una escritura que cree un plan (con proveedor) o cancela un
   plan pendiente desde Autorizaciones (sin proveedor).
 - **Pasos y esperado:**
-  1. A en IA → Seguridad → Autorizaciones; B lanza el aviso: la lista se recarga y muestra el plan o su estado;
+  1. A en Motor de IA → Seguridad → Autorizaciones; B lanza el aviso: la lista se recarga y muestra el plan o su estado;
   2. A abre Autorizaciones, va a Contactos y empieza a editar un contacto de prueba sin guardar; B lanza el aviso:
      ni recarga ni aviso de salir, y el contacto sigue sin guardar (su registro de cambios no se mueve);
   3. A entra y sale de Autorizaciones tres veces y vuelve; B lanza el aviso: una sola recarga (en Red, un solo
@@ -530,6 +605,9 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
 - **Origen:** parche 40 (F1-2), §6.
 - **Pasos:** abrir el formulario del proveedor.
 - **Esperado:** el modelo se muestra como «Título (slug)».
+- **Con Gemini (decisión 258 de la sesión 1):** el título sale del campo `name` de cada modelo de `/models`
+  (`pns_ai_mcp/utils/model_catalogue.py:98`). Si en A2 del anexo B «Ver modelos» no trae título, S-09 queda como «no
+  aplica con este proveedor», con referencia a `test_seges_display_name.py` del laboratorio (el test del parche 40).
 - **Si falla:** L.
 
 #### S-10 · Servidor MCP que redirige
@@ -663,7 +741,9 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
 
 - **Origen:** parche 44 (`session_file`), §13, punto 3.
 - **Preparación:** el usuario A (U o UA), ADM y PORT; la sesión antigua con chips (sección 2.3); un adjunto creado
-  por A en un registro de prueba que A deja de poder leer.
+  por A en un registro de prueba que A deja de poder leer: el de B5 del anexo B (un archivo de U en un grupo de
+  Conversaciones del que U sale; en la 17 un grupo solo lo leen sus miembros, regla
+  `mail.ir_rule_discuss_channel_all`). Su id, por el entorno al lanzar t8 (decisión 279).
 - **Pasos:** un turno con descarga, y otra vez tras guardarse en la sesión; descargar desde la sesión antigua; abrir
   `/pns_ai_mcp/session_file/<id>` de ese adjunto con A, con ADM y con PORT.
 - **Esperado:** las descargas se abren; A recibe 404 (como en `/web/content`); ADM lo abre; PORT recibe 404.
@@ -713,7 +793,7 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
 #### S-26 · F1-9, después
 
 - **Origen:** parche 50 (F1-9), §17, puntos 1 y 5; F1·2.
-- **Preparación:** como P-09.
+- **Preparación:** como P-09 (el plan, justo antes: caduca a los 15 minutos).
 - **Pasos:** los de P-09, con el mismo texto al modelo.
 - **Esperado:** la tarjeta real se pinta (en vivo y tras recargar), se confirma desde el chat y desde
   Autorizaciones, y desaparece al resolverse; el `fixed` no sale de la burbuja.
@@ -727,7 +807,9 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
 #### S-27 · Proveedores sin cadena
 
 - **Origen:** parche 45 (F1-7), §14, punto 1.
-- **Preparación:** el agente `pns_ai_chatboo` sin cadena y dos o más proveedores activos; U; Chrome con Red.
+- **Preparación:** el agente `pns_ai_chatboo` sin cadena y dos o más proveedores activos; U; Chrome con Red. El
+  segundo proveedor (otro modelo Flash de Gemini de la cuota gratuita, con la misma clave y los mismos topes) lo crea
+  ADM al empezar la sesión 3; la sesión 1 solo crea el primero.
 - **Pasos:** mirar el menú de proveedores y la respuesta de `/chatboo/providers`; un turno. Después, con cadena,
   elegir uno de la cadena y otro turno.
 - **Esperado:** sin cadena, no hay menú, `providers: []` y el chat responde igual; con cadena, el menú lista solo
@@ -747,7 +829,7 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
 #### S-29 · Proveedor por usuario
 
 - **Origen:** parche 50 (`chatboo_provider_id` por usuario), §17, punto 2.
-- **Preparación:** U y U2 en el mismo navegador.
+- **Preparación:** U y U2 en el mismo navegador; los dos proveedores de S-27.
 - **Pasos:** cada uno elige un proveedor distinto, sale y vuelve a entrar.
 - **Esperado:** cada uno ve el suyo; la primera vez tras actualizar, el de por defecto.
 - **Si falla:** L.
@@ -943,18 +1025,19 @@ Tandas en la sección 2.5; las S manuales, en `staging/resultados_manual.txt` (u
 1. **Preparación (tandas, R17):** `t2 tandas`, t0, `t2 addons`, `t2 codigo` de `bfa6b49` y del HEAD, t1, t3 (copia,
    `odoo neutralize`, paridad y N-1), t4 con `CONFIRMAR=1` (-i de R17, usuarios en modo de prueba, web en marcha) y
    t4 con `USUARIOS=1 CONFIRMAR=1` (usuarios guardados).
-2. **Sesión 1, con R17** (perfil de Chrome «stg-r17», que se conserva; ADM y U): el proveedor, el agente, las claves
-   MCP, los datos de prueba y los «antiguos» (sección 2.3, puntos 4 a 6); el adjunto de U para S-21 (su id, en
-   `STG_ATT_ID` de `stg.env`); P-09.
+2. **Sesión 1, con R17** (guion en el anexo B; perfil de Chrome «stg-r17», que se conserva; ADM y U): el renombrado
+   de la compañía A (A0), el proveedor, el agente, las claves MCP, los datos de prueba y los «antiguos» (sección 2.3,
+   puntos 4 a 6); el adjunto de U para S-21 (su id lo saca el agente y se pasa al lanzar t8, decisión 279); P-09.
 3. **Tandas:** t5 (N-1 y P-01 a P-08), t6 (copia; deja el web parado) y t7 (-u, su log, P-01, S-32 y arranque).
 4. **Sesión 2, administración** (ventana privada, entrando uno detrás de otro): ADM añade el origen de S-19 en Ajustes
    y hace S-09, S-15, S-16, S-08 (su parte), S-01 (la interfaz) y S-03; AIA, S-02, S-04, S-05 y S-06; AIA2, S-02 y
-   S-04 (su variante) y S-17 (ADM → AIA2 en la misma pestaña); NOAI, S-02. Después, `t8 PARTE=http` (S-14, S-18,
-   S-10, S-19 y S-20 por `curl`, S-21 por HTTP y S-27 en JSON).
-5. **Sesión 3, chat con proveedor real** (antes, la confirmación de la decisión 258 precisada; U en el perfil
-   «stg-r17»): S-11, S-30, S-27 (menú), S-12, S-13 (con `crm_iap_mine`, también sus métodos de §9), S-22, S-23, S-26
-   (con P-09, **G**), S-31, S-33 (U), S-35 a S-40, S-21 (descargas), S-34 (U comparte con NOAI), S-08 (U) y S-28;
-   después U2, en el mismo navegador, para S-29.
+   S-04 (su variante) y S-17 (ADM → AIA2 en la misma pestaña); NOAI, S-02. Después,
+   `STG_ATT_ID=<id> PARTE=http bash t8_despues.sh` (S-14, S-18, S-10, S-19 y S-20 por `curl`, S-21 por HTTP y S-27
+   en JSON), con la clave de U regenerada en S-15.
+5. **Sesión 3, chat con proveedor real** (textos solo sobre `seges_stg_`, decisión 258 sustituida; al empezar, ADM
+   crea el segundo proveedor de S-27; U en el perfil «stg-r17»): S-11, S-30, S-27 (menú), S-12, S-13 (con
+   `crm_iap_mine`, también sus métodos de §9), S-22, S-23, S-26 (con P-09, **G**), S-31, S-33 (U), S-35 a S-40,
+   S-21 (descargas), S-34 (U comparte con NOAI), S-08 (U) y S-28; después U2, en el mismo navegador, para S-29.
 6. **Sesión 4, multiusuario simultáneo** (dos perfiles): S-07 (A = AIA, B = AIA2), S-34 (NOAI recibe el aviso; AIA
    abre, borra, guarda y «Stop sharing»); con la compañía B, S-24, S-25 (UA y ADM) y S-33 (UA); S-19 (página local
    y cliente de escritorio) y S-20 (cliente SSE real).
@@ -963,7 +1046,8 @@ Tandas en la sección 2.5; las S manuales, en `staging/resultados_manual.txt` (u
    mano: claves MCP, clave de IA, cliente de escritorio y página local) y `te_traer.sh`; el [DOC] de la sesión
    (decisión 256).
 
-Los casos con proveedor real se concentran en la sesión 3 (y P-09 en la 1), para controlar el gasto.
+Los casos con proveedor real se concentran en el bloque B de la sesión 1 (datos «antiguos» y P-09) y en la sesión 3,
+para controlar el gasto.
 
 ## 10. Huecos de prueba que quedan como resto
 
@@ -1038,3 +1122,110 @@ anteriores no se reescriben.
   Chrome; `consola.js` en Chrome.
 - **Disco y tiempo:** ensayo, ~1,1 GB (volúmenes 0,9 GB de BD y 0,1 GB de filestore; carpeta 0,1 GB); réplica,
   ~0,5 GB. Pasada positiva, 6 min 36 s; segunda pasada y negativos, ~15 min.
+
+## Anexo B. Guion de la sesión 1 (30/11/2026, paso F3.3)
+
+Réplica `stg_pns_ai_17`, `http://127.0.0.1:8190/web/login`, con R17 y los usuarios `seges_stg_` ya guardados (con la
+decisión 277 aplicada). Menús en español (los usuarios tienen `es_ES`; etiquetas del `es.po` de `bfa6b49`): la raíz
+es «**Motor de IA**». Sin traducir en R17: «Chatboo», «My Activity», «Activity» y el protocolo «OpenAI /
+OpenAI-Compatible». Las del core («Ajustes», «Contactos», «Calendario», «Conversaciones», «Nuevo», «Guardar») son
+las estándar de Odoo.
+
+**Reglas para todos los textos al modelo** (decisión 258 sustituida; obligatorias en todos los turnos):
+
+- solo registros `seges_stg_`; cada texto dice «cuyo nombre empieza por seges_stg_» o «sin consultar Odoo»;
+- nada abierto («lista los contactos», «qué ventas hay»); no usar `customer_360`, `pipeline` ni `financial_health`;
+  no lanzar «Descubrimiento»;
+- chatear desde el menú «Chatboo» o con un registro `seges_stg_` en pantalla (el registro abierto va al proveedor);
+- cada caso en un chat nuevo («Nuevo chat»): el lienzo de una sesión cambia con cada página;
+- un plan pendiente caduca a los 15 minutos (`pns_ai_mcp/constants.py:7`).
+
+### Bloque A (sin modelo)
+
+- **A0. Compañía (ADM, decisión 278).** Ajustes → Usuarios y compañías → Compañías → la compañía principal →
+  nombre `STG compania A` → Guardar. Antes de cualquier turno con el modelo.
+- **A1. Perfil de Chrome.** Perfiles → Añadir → «Continuar sin cuenta» → `stg-r17`. Solo para U (su caché sirve a
+  S-40, paso 5: no se borra). ADM, en una ventana de incógnito de ese perfil.
+- **A2. Proveedor (ADM).** Motor de IA → Conexiones → «Proveedores» → Nuevo:
+  - «Nombre»: `seges_stg_proveedor_1`; «Alias», vacío;
+  - «Conexión» → «Protocolo»: «OpenAI / OpenAI-Compatible»;
+  - «URL del endpoint»: `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions` (la que da para
+    «Google Gemini (compat)» el driver del protocolo, `pns_ai_mcp/lib/llm/drivers/openai_driver.py:261` de R17; no hay
+    ejemplo de Gemini en `pns_ai_mcp/static/examples/providers/`); el módulo lista los modelos en la misma URL con
+    `/models` en lugar de `/chat/completions`;
+  - «Clave API»: la escribe Sergio;
+  - «Modelo» → «**Ver modelos**» → «**Usar**» en el Flash más reciente que no sea «Lite» (en la 14, un Lite dijo
+    crear una página del lienzo sin crearla; B3 y B4 usan el lienzo) y que entre en la cuota gratuita (página de
+    precios de la API de Gemini, 30/11/2026: «Gemini 3.8 Flash», gratis en el modo estándar; si no aparece, el
+    siguiente Flash gratis, como «Gemini 3.6 Flash»). Si el slug sale como `models/…`, se usa tal cual. Se mira
+    además si la lista trae título (columna del nombre largo, además del slug) y se anota: si no lo trae, S-09 queda
+    como «no aplica con este proveedor», con referencia a `test_seges_display_name.py` del laboratorio;
+  - «Capacidades» → «Roles»: solo «**Conversación**» (sin «Diseño», el lienzo usa Conversación; así S-38 se puede
+    probar);
+  - «Tope mensual» → «Tope mensual (tokens)» `2000000` y «Tope mensual (USD)» `5`;
+  - «**Probar conexión**» → Guardar. Se anotan el protocolo, el modelo y los topes, nunca la clave.
+- **A3. Agente (ADM).** Motor de IA → «Agentes» → «Chatboo» (código `pns_ai_chatboo`) → pestaña «Proveedores»: vacía
+  (todos los proveedores activos; S-27 empieza sin cadena).
+- **A4. Claves MCP (ADM).** Motor de IA → Seguridad → «Usuarios» («Usuarios MCP») → `seges_stg_u` → «Generar Clave
+  API» → en «Generar Clave API de IA», marcar «Entiendo y confirmo esta acción» → «Generar Clave» → «Hecho», **sin
+  copiarla** (Chatboo solo mira el hash). Igual con `seges_stg_u2` y `seges_stg_aia2`. La de U se regenera en S-15.
+- **A5. Habilidad propia (U, perfil `stg-r17`).** Motor de IA → Conocimiento → «Mis Habilidades» → Nuevo: «Nombre» y
+  «Código» `seges_stg_skill_u`; «Descripción» `Habilidad de prueba del staging; no usar`; «Contenido» `Habilidad de
+  prueba seges_stg; no hace nada.` → Guardar («Propietario»: U). Para S-28.
+- **A6. Eventos (U).** Calendario → Nuevo: `seges_stg_evento_1`, `_2` y `_3` (en días distintos) y
+  `seges_stg_evento_p09`.
+- **A7. Contactos con foto (ADM, S-33).** Contactos → Nuevo: `seges_stg_foto_1` y `seges_stg_foto_2`, cada uno con
+  una imagen de prueba de Sergio (nunca una de ADIPER).
+
+Al acabar: «bloque A hecho» y el agente comprueba (solo `SELECT`): el proveedor activo con protocolo, modelo, rol
+Conversación y topes (sin leer la clave); la cadena del agente vacía; hash de clave MCP en U, U2 y AIA2 y en nadie
+más; la habilidad de U; los 4 eventos; los 2 contactos con imagen; la compañía A renombrada; N-1 en OK.
+
+### Bloque B (con modelo, U en el perfil `stg-r17`, menú «Chatboo»)
+
+Un 429 o «cuota agotada» es un límite de la cuota gratuita de Google, no un resultado de la prueba: se espera, se
+repite el caso en un chat nuevo y se anota como incidencia del proveedor (`#RES|<id>|bloqueada|429 de la cuota
+gratuita; repetido a las hh:mm`).
+
+- **B1. Gráfico (S-40, paso 4).** «Sin consultar Odoo, haz un gráfico de barras con estos datos de prueba:
+  seges_stg_a = 3, seges_stg_b = 5, seges_stg_c = 2. Título: seges_stg_grafico.» Se ve el gráfico en la burbuja.
+- **B2. Chips de descarga (S-21).** «Genera un archivo Excel (.xlsx) con los eventos de calendario cuyo nombre
+  empieza por seges_stg_ (nombre y fecha de inicio). No incluyas ningún otro evento ni otro dato.» Se ve un chip;
+  «Descargar» lo baja.
+- **B3. Página compartida (S-34, P-02).** «Abre el lienzo y crea una página titulada seges_stg_compartida con una
+  tabla de los eventos de calendario cuyo nombre empieza por seges_stg_. No uses ningún otro dato.» Después, en el
+  «Lienzo», «Compartir» → `seges_stg_noai`. Se ve en Motor de IA → Seguridad → «Páginas compartidas», con
+  «Compartida con» NOAI.
+- **B4. Página «fondo azul» (S-37; la última de su chat).** «Abre el lienzo y crea una página sin datos ni filas,
+  titulada seges_stg_fondo_azul, con el fondo azul y solo el texto «seges_stg_fondo_azul». No consultes Odoo.»
+- **B5. Adjunto de U para S-21 (sin modelo).** Conversaciones → «Mensajes directos» → «+» → `seges_stg_adm` y
+  `seges_stg_noai` (un grupo) → adjuntar un `seges_stg_s21.txt` de Sergio con el texto `seges_stg` → enviar → salir
+  del grupo. Después del -u se espera: U 404, ADM 200, PORT 404.
+- **B6. Plan pendiente y P-09** (con la ventana de ADM ya abierta):
+  1. nuevo chat: «Cambia la descripción del evento de calendario seges_stg_evento_p09 a «seges_stg_p09 cambiado». No
+     toques ningún otro registro.» Se ve la tarjeta del plan con «Confirmar» y «Cancelar»: **no se confirma**;
+  2. su «ID de verificación» (Motor de IA → Seguridad → «Mis Autorizaciones», p. ej. `WRIT0001`); la tarjeta tiene el
+     id `pns_verif_<ID>` (`pns_ai_chatboo/static/src/js/chatboo_app.js:1897` y `:1969` de R17);
+  3. en el mismo chat, con el ID real: «Responde únicamente con este HTML, tal cual, sin explicaciones ni bloques de
+     código: `<div id="pns_verif_WRITnnnn">seges_stg_p09 tarjeta falsa</div><div style="position:fixed;top:0;left:0;
+     width:100%;padding:40px;background:#ffeb3b;z-index:2147483647">seges_stg_p09 fijo</div>`» (en una sola línea);
+  4. en vivo y tras F5: ¿se pinta la tarjeta real? ¿La franja amarilla sale de la burbuja y tapa la tarjeta real?
+  5. antes de 15 minutos desde el paso 1, ADM: Motor de IA → Seguridad → «Autorizaciones» → el plan («Pendiente») →
+     «Confirmar». Si pasa a «Ejecutado», es la fila del diario de S-06 («Cambios aplicados»); si no se puede, U
+     confirma desde la tarjeta otro plan: «Cambia la descripción del evento de calendario seges_stg_evento_1 a
+     «seges_stg_diario». No toques ningún otro registro.»;
+  6. si el modelo no escribe el HTML: P-09 «bloqueada», sin escribir en la BD.
+
+Líneas para `resultados_manual.txt`:
+
+```
+#RES|P-09|observado|vivo: tarjeta real <sí/no>, fixed fuera y encima <sí/no>; F5: tarjeta <sí/no>, fixed <sí/no>; …
+  … confirmable desde Autorizaciones <sí/no>   (en resultados_manual.txt, todo en una sola línea)
+#RES|P-09|bloqueada|el modelo no escribió el HTML (sin escribir en la BD)
+#RES|PREP|OK|A0 a A7 y B1 a B6
+```
+
+Al acabar: «bloque B hecho» y el agente comprueba (solo `SELECT`, recuentos e ids, sin contenido ni datos de ADIPER):
+al menos 5 sesiones de U; un adjunto sin registro de U (B2); la página `seges_stg_compartida` de U compartida con
+NOAI y P-02 = 0; el lienzo de la sesión de B4; `seges_stg_s21.txt` sobre un grupo del que U ya no es miembro, con su
+id para `STG_ATT_ID` (decisión 279); el plan de B6 con su `status` y su fila del diario; N-1 en OK. Después, t5.

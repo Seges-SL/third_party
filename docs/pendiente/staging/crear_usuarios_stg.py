@@ -27,6 +27,12 @@ Variables de entorno:
   ya existe no se le cambia: escribir ``password`` en un usuario envía el
   aviso «Security Update: Password Changed» (``mail/models/res_users.py``,
   ``write``) y ninguna clave de contexto lo evita.
+- Usuario que ya existe (modo ``crear`` repetido): solo se le **añaden** los
+  grupos y las compañías que le falten (``Command.link``); no se reescriben
+  la contraseña, el ``login``, el correo ni los demás campos, así que no sale
+  ningún aviso «Security Update» (solo los envían ``login``, ``password`` y un
+  ``email`` distinto, ``mail/models/res_users.py``, ``write``). La salida dice
+  qué grupos añade y muestra los efectivos.
 - ``SEGES_STG_COMPANIA_B=1``: crea también la compañía B
   (``seges_stg_compania_b``), un contacto en ella (``seges_stg_contacto_b``) y
   el usuario UA (solo en la compañía A). Solo si el cliente lo acepta
@@ -42,6 +48,11 @@ Grupos (xmlid comprobados en el código):
   implica ``group_erp_manager``) y ``base.group_portal``: core 17,
   ``odoo/addons/base/security/base_groups.xml:10``, ``:19``, ``:25`` y ``:67``
   (contenedor del laboratorio, Odoo 17.0-20260908);
+- ``base.group_partner_manager`` (Contact Creation, «Creación de contactos»;
+  decisión 277): sin él, el usuario interno solo lee contactos
+  (``base/security/ir.model.access.csv``, filas ``group_user`` y
+  ``group_partner_manager``; ``base_groups.xml:54`` en la referencia
+  ``/opt/odoo-src/17.0``). Lo llevan ADM, U, U2 y UA;
 - ``pns_ai_mcp.group_ai_writer``, ``pns_ai_mcp.group_ai_conversational`` y
   ``pns_ai_mcp.group_ai_admin`` (implica writer, external url, external api y
   conversational): ``pns_ai_mcp/security/security_groups.xml:16``, ``:39`` y
@@ -81,18 +92,19 @@ G_USER = "base.group_user"
 G_ACCESS = "base.group_erp_manager"
 G_SYSTEM = "base.group_system"
 G_PORTAL = "base.group_portal"
+G_PARTNER = "base.group_partner_manager"
 G_WRITER = "pns_ai_mcp.group_ai_writer"
 G_CONV = "pns_ai_mcp.group_ai_conversational"
 G_ADMIN = "pns_ai_mcp.group_ai_admin"
 
 # (rol, login, grupos, solo con la compañía B)
 USUARIOS = [
-    ("ADM", PREFIJO + "adm", [G_USER, G_SYSTEM, G_ADMIN], False),
+    ("ADM", PREFIJO + "adm", [G_USER, G_SYSTEM, G_ADMIN, G_PARTNER], False),
     ("AIA", PREFIJO + "aia", [G_USER, G_ADMIN], False),
     ("AIA2", PREFIJO + "aia2", [G_USER, G_ACCESS, G_ADMIN], False),
-    ("U", PREFIJO + "u", [G_USER, G_CONV, G_WRITER], False),
-    ("U2", PREFIJO + "u2", [G_USER, G_CONV, G_WRITER], False),
-    ("UA", PREFIJO + "ua", [G_USER, G_CONV, G_WRITER], True),
+    ("U", PREFIJO + "u", [G_USER, G_CONV, G_WRITER, G_PARTNER], False),
+    ("U2", PREFIJO + "u2", [G_USER, G_CONV, G_WRITER, G_PARTNER], False),
+    ("UA", PREFIJO + "ua", [G_USER, G_CONV, G_WRITER, G_PARTNER], True),
     ("NOAI", PREFIJO + "noai", [G_USER], False),
     ("PORT", PREFIJO + "port", [G_PORTAL], False),
 ]
@@ -106,6 +118,7 @@ EFECTIVOS = [
     ("ai_admin", G_ADMIN),
     ("writer", G_WRITER),
     ("conv", G_CONV),
+    ("contactos", G_PARTNER),
 ]
 
 CTX = {
@@ -164,6 +177,29 @@ def _compania_b(Company, Partner, compania_a):
     return compania
 
 
+def _completar(usuario, grupos, companias):
+    """Añade a un usuario existente los grupos y compañías que le falten.
+
+    Solo ``Command.link``: no quita nada ni reescribe otros campos (contraseña,
+    login, correo), así que no envía ningún aviso «Security Update».
+    """
+    faltan = grupos - usuario.groups_id
+    faltan_c = companias - usuario.company_ids
+    vals = {}
+    if faltan:
+        vals["groups_id"] = [Command.link(g.id) for g in faltan]
+    if faltan_c:
+        vals["company_ids"] = [Command.link(c.id) for c in faltan_c]
+    if not usuario.active:
+        vals["active"] = True
+    if not vals:
+        return "reutilizar, sin cambios (contraseña sin cambiar)"
+    usuario.write(vals)
+    xmlids = sorted(g.get_external_id().get(g.id, str(g.id)) for g in faltan)
+    nombres = ", ".join(xmlids) or "ningún grupo"
+    return "reutilizar, añade " + nombres + " (contraseña sin cambiar)"
+
+
 def crear(con_b):
     clave = os.environ.get("SEGES_STG_PASSWORD", "")
     if not clave:
@@ -197,15 +233,15 @@ def crear(con_b):
             vals["notification_type"] = "inbox"
         usuario = Users.search([("login", "=", login)], limit=1)
         if usuario:
-            usuario.write(vals)
-            accion = "reutilizar (contraseña sin cambiar)"
+            accion = _completar(usuario, grupos, companias)
         else:
             usuario = Users.create(dict(vals, login=login, password=clave))
             accion = "crear"
-        nombres = ", ".join(sorted(companias.mapped("name")))
+        # A o B, nunca el nombre de la compañía (datos del cliente; decisión 278)
+        letras = ", ".join("A" if c == compania_a else "B" for c in usuario.company_ids)
         print(f"  {rol:5} {login}: {accion} (id {usuario.id})")
         print(f"        grupos: {', '.join(xmlids)}")
-        print(f"        compañías: {nombres}; idioma: {usuario.lang}")
+        print(f"        compañías: {letras}; idioma: {usuario.lang}")
         tiene = [n for n, g in EFECTIVOS if usuario.has_group(g)]
         print(f"        efectivos: {', '.join(tiene)}")
 
