@@ -1,6 +1,6 @@
 # Staging de `pns_ai` en la 17 (fase 3)
 
-- **Fecha:** 30/11/2026 (paso F3.1: plan del staging; decisiones 254 a 262).
+- **Fecha:** 30/11/2026 (paso F3.1: plan del staging; decisiones 254 a 263).
 - **Propósito:** reunir en una sola lista, sin duplicados, las comprobaciones del staging de `pns_base`,
   `pns_ai_mcp` y `pns_ai_chatboo` con los parches de la fase 2, y anotar aquí sus resultados. Es el paso previo
   al PR a `17.0` (decisiones 114 y 257).
@@ -72,6 +72,9 @@
   usuarios internos y sus entradas en checklist/, escritos fuera de la transacción) se dejan: ninguna fila los
   referencia, no afectan a los tests ni a la huella del laboratorio y los recoge la recogida de huérfanos del
   autovacuum. En el staging pasará lo mismo con el modo de prueba (sección 2.2).
+- **263.** Los avisos de owl-lsp del IDE (dos OWL005 del parche 47 y un OWL003 heredado de R17) no son errores en
+  ejecución: se mantiene la 228, no se abre T11 y se anotan en restos_pns_ai_17.md, sección 3 (análisis del
+  30/11/2026).
 
 ## 2. Preparación
 

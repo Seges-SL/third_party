@@ -162,6 +162,14 @@ Regla de los menores (fase 1, sección 7; decisiones 85, 86, 88 y 111): solo se 
   `id`). Fuera porque no es de F1-9. Haría falta buscarlo entre los hijos de `body`.
 - **`data-msg-index` del lienzo:** fase 2, sección 17 (lectura previa). Efecto: menor (`closest` puede dar con uno del
   modelo y pedir el lienzo con otra pregunta). Fuera porque no es de F1-9. Haría falta no aceptarlo del mensaje.
+- **Avisos de owl-lsp en el IDE:** extensión `mvintg.owl-lsp`; análisis del 30/11/2026 (decisión 263). Efecto:
+  ninguno en ejecución (reglas estáticas por nombre de función). Fuera porque no son errores:
+  - OWL003 en `pns_ai_chatboo/static/src/js/chatboo_app.js` (`useBus` no está en la lista de hooks de la regla):
+    heredado de R17 (import y llamada idénticos en `bfa6b49`). `useBus` existe en el core
+    (`web/static/src/core/utils/hooks.js:80-90`) y se llama dentro de `setup()`. No se toca;
+  - OWL005 en `pns_ai_mcp/static/src/js/safe_operation_action_buttons.js:49-50` (`onMounted` y `onWillUnmount`,
+    parche 47): se deja (decisión 228). Válido en ejecución: `getCurrent()` dentro del `setup` parcheado; lo
+    ejecutan los browser_js de `test_seges_safe_plan_views`.
 
 Detalle:
 
@@ -218,7 +226,7 @@ Detalle:
 Solo las referencias; el contenido, en cada sitio.
 
 - **Staging:** la lista única de comprobaciones, reunida de estas listas, y sus resultados, en
-  `docs/pendiente/staging_pns_ai_17.md` (decisiones 254 a 262).
+  `docs/pendiente/staging_pns_ai_17.md` (decisiones 254 a 263).
 - **Fase 1:** sección 7, «Lista de comprobaciones del staging de la fase 3» (decisión 102), puntos 1 a 5 (F1-8, F1-9,
   F1-11 y PNS-84).
 - **Fase 2** (decisión 150; cada lista dice qué módulos se actualizan):

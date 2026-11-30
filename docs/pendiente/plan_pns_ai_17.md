@@ -65,7 +65,7 @@
   merge commit (decisión 114).
 
   Fase 3 en marcha (30/11/2026): plan del staging en `docs/pendiente/staging_pns_ai_17.md` (decisiones 254 a
-  262).
+  263).
 
 ## Decisiones (Sergio, 22 y 23/11/2026)
 
