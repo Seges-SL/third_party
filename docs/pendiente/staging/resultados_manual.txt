@@ -1,0 +1,52 @@
+# Resultados manuales del staging de pns_ai en la 17 (sesiones de navegador, sección 9).
+# Una línea por comprobación: #RES|<id>|<estado>|<nota>. Estados: OK, FALLA, observado, no aplica,
+# bloqueada. En la nota, lo que se vio (pantalla, consola o Red), sin datos del cliente.
+# Fecha y quién: en la cabecera de cada sesión. Las líneas de consola.js se pegan tal cual.
+#
+# == Sesión 1 (R17, perfil «stg-r17»; ADM y U) fecha: ____ quién: ____
+#RES|PREP|pendiente|proveedor, agente, claves MCP, datos de prueba y datos «antiguos» (2.3)
+#RES|P-09|pendiente|
+#
+# == Sesión 2 (administración; ADM, AIA, AIA2 y NOAI) fecha: ____ quién: ____
+#RES|S-01|pendiente|interfaz (el log, en t8 PARTE=log)
+#RES|S-02|pendiente|
+#RES|S-03|pendiente|
+#RES|S-04|pendiente|
+#RES|S-05|pendiente|
+#RES|S-06|pendiente|
+#RES|S-08|pendiente|parte de ADM
+#RES|S-09|pendiente|
+#RES|S-15|pendiente|
+#RES|S-16|pendiente|
+#RES|S-17|pendiente|
+#
+# == Sesión 3 (chat con proveedor real; U y U2; decisión 258) fecha: ____ quién: ____
+#RES|S-11|pendiente|
+#RES|S-30|pendiente|
+#RES|S-27|pendiente|menú (el JSON, en t8)
+#RES|S-12|pendiente|
+#RES|S-13|pendiente|crm_iap_mine instalado: repetir con sus métodos de §9
+#RES|S-22|pendiente|
+#RES|S-23|pendiente|
+#RES|S-26|pendiente|
+#RES|S-31|pendiente|interfaz (el log, en t8 PARTE=log)
+#RES|S-33|pendiente|
+#RES|S-35|pendiente|
+#RES|S-36|pendiente|
+#RES|S-37|pendiente|
+#RES|S-38|pendiente|
+#RES|S-39|pendiente|interfaz (el log, en t8 PARTE=log)
+#RES|S-40|pendiente|pasos 1 a 5 con consola.js
+#RES|S-21|pendiente|descargas en la interfaz (los estados HTTP, en t8)
+#RES|S-34|pendiente|U comparte con NOAI
+#RES|S-08|pendiente|parte de U
+#RES|S-28|pendiente|provocar el error (el log, en t8 PARTE=log)
+#RES|S-29|pendiente|U y U2 en el mismo navegador
+#
+# == Sesión 4 (multiusuario simultáneo; dos perfiles) fecha: ____ quién: ____
+#RES|S-07|pendiente|A = AIA, B = AIA2; pasos 1 a 7 con consola.js
+#RES|S-34|pendiente|NOAI recibe el aviso; AIA abre, borra, guarda y «Stop sharing»
+#RES|S-24|pendiente|solo con la compañía B
+#RES|S-25|pendiente|solo con la compañía B
+#RES|S-19|pendiente|página local (127.0.0.1:8765) y cliente de escritorio (el curl, en t8)
+#RES|S-20|pendiente|cliente SSE real (los curl, en t8)

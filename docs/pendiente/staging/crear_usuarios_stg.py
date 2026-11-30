@@ -3,12 +3,15 @@
 """Usuarios de prueba del staging de pns_ai en la 17 (fase 3, decisiones 255 y 259).
 
 Uso: se pasa por la entrada estándar a ``odoo-bin shell`` (Odoo 17). En el
-staging, con Docker (``<servicio>`` es el servicio de Odoo de la instancia)::
+staging lo lanza ``t4_r17.sh`` (crear) y ``t9_cierre.sh`` (archivar), en un
+contenedor desechable del proyecto (``docker compose run --rm -T``, no
+``exec``; decisión 266)::
 
     read -rs SEGES_STG_PASSWORD; export SEGES_STG_PASSWORD
-    docker compose exec -T -e SEGES_STG_PASSWORD -e SEGES_STG_MODO \\
-        -e SEGES_STG_COMPANIA_B -e SEGES_STG_CONFIRMAR <servicio> \\
-        odoo shell -d <BD> < docs/pendiente/staging/crear_usuarios_stg.py
+    docker compose -p stg_pns_ai_17 --project-directory <carpeta> \\
+        run --rm -T -e SEGES_STG_PASSWORD -e SEGES_STG_MODO \\
+        -e SEGES_STG_COMPANIA_B -e SEGES_STG_CONFIRMAR web \\
+        odoo shell -d <BD> --logfile= < crear_usuarios_stg.py
 
 Sin Docker: ``odoo-bin shell -c <odoo.conf> -d <BD> < crear_usuarios_stg.py``
 con las mismas variables exportadas. ``read -rs`` pide la contraseña sin eco

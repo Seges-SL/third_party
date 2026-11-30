@@ -1,6 +1,7 @@
 # Staging de `pns_ai` en la 17 (fase 3)
 
-- **Fecha:** 30/11/2026 (paso F3.1: plan del staging; decisiones 254 a 263).
+- **Fecha:** 30/11/2026 (paso F3.1: plan del staging; paso F3.2b: tandas, ensayo y réplica local; decisiones 254 a
+  276).
 - **Propósito:** reunir en una sola lista, sin duplicados, las comprobaciones del staging de `pns_base`,
   `pns_ai_mcp` y `pns_ai_chatboo` con los parches de la fase 2, y anotar aquí sus resultados. Es el paso previo
   al PR a `17.0` (decisiones 114 y 257).
@@ -75,6 +76,46 @@
 - **263.** Los avisos de owl-lsp del IDE (dos OWL005 del parche 47 y un OWL003 heredado de R17) no son errores en
   ejecución: se mantiene la 228, no se abre T11 y se anotan en restos_pns_ai_17.md, sección 3 (análisis del
   30/11/2026).
+
+Decisiones de Sergio del 30/11/2026, paso F3.2b (planteamiento nuevo: réplica local):
+
+- **254 (modificada; sustituye a la instancia del VPS de pruebas).** El staging es una réplica local en el equipo de
+  Sergio (proyecto Docker propio) con la copia de la preproducción de ADIPER. Se mantiene el orden R17 sin parches
+  (bfa6b49) → datos «antiguos» → -u al HEAD. El VPS de pruebas de la 17 no se usa.
+- **258 (precisada).** Antes de la sesión 3 (chat con proveedor real), Sergio confirma que los datos de la
+  preproducción de ADIPER pueden ir al proveedor. Si no, los turnos con proveedor se hacen en una BD de demostración.
+- **264.** Origen: el .zip del backup programado de la preproducción de ADIPER, en ~/pns_ai_17/staging/origen/ (fuera
+  del repo, 600). Se anotan su fecha y su sha256, nunca su contenido:
+  - `Backup_EJERCICIO_FINAL_2026-11-30_05.18.34.zip`, 33129666 bytes, sha256
+    `8aaf35cb7e91ca8c2f718416c7ff99b4cb7fe0ca0bbf9bb4a25f7b6db71e7c6b`;
+  - dentro, `dump.sql` (135579034 bytes), `manifest.json` y 10656 archivos de `filestore/`; BD de origen
+    `EJERCICIO_FINAL`, backup del 30/11/2026 a las 05:18.
+- **265.** Acceso local en 127.0.0.1:<puerto de la réplica>, sin túnel ni nginx; workers = 0.
+- **266.** Log a archivo y --logfile=False en los run --rm (validarlo en el ensayo). Resultado del ensayo
+  (30/11/2026): en Odoo 17 `--logfile=False` se aplica después de la comprobación de `'False'`
+  (`odoo/tools/config.py:450`), Odoo intenta abrir el archivo `/False`, falla y escribe «ERROR: couldn't create the
+  logfile directory. Logging to the standard output.» (`odoo/netsvc.py:280`). Las tandas usan `--logfile=` (vacío),
+  que va a la salida sin ese error. El servidor sigue con `logfile` en su `odoo.conf`.
+- **267.** Réplica persistente en ~/pns_ai_17/staging/replica/ (fuera del repo y del scratchpad), con proyecto Docker
+  stg_pns_ai_17. El ensayo desechable, en el scratchpad, con proyecto ens_pns_ai_17.
+- **268.** Imagen: la del repo de ADIPER si su .odoo-dev.conf define DOCKERFILE; si no, odoo-dev:17. Core de la imagen;
+  se anota su fecha. Comprobado: ADIPER define `DOCKERFILE="infra/Dockerfile.17"`; la imagen `odoo-dev:17-adiper`
+  (construida el 13/10/2026) lleva la etiqueta `5a5dcdb13804590f`, la del archivo actual de su rama 17.0; core
+  17.0-20260908, el mismo que el laboratorio.
+- **269.** Si los addons montados traen pns_*, FALLO (por el nombre de la carpeta del módulo). Comprobado: la referencia
+  `/opt/odoo-src/17.0/third_party` está en `4e1ebcc` (02/09/2026) y aún trae los `pns_*`; la réplica monta la 17.0
+  publicada de third_party (`95110bd`, la misma con los `pns_*` retirados en el PR #5) con `git archive`.
+- **270.** S-10 y la parte JSON de S-27, automáticas en t8 (S-10 con `rollback`, la misma llamada que el botón).
+- **271.** El origen de S-19 es local: una página servida en el equipo (`http://127.0.0.1:8765`), añadida a
+  `mcp_allowed_origins` solo durante la prueba.
+- **272.** Un -u con ERROR, CRITICAL o vistas personalizadas no válidas para t7 con el web parado; decide Sergio (t6
+  restaurar, **C** o **L**).
+- **273.** La réplica se mantiene hasta el merge (como el laboratorio, decisión 261).
+- **274.** La carpeta `docs/pendiente/staging/ensayo/` va al repo.
+- **275.** N-1 corregido (sección 2.4) y la sección 9 por sesiones.
+- **276.** La implantación en la preproducción de ADIPER es un paso aparte, después del merge a 17.0, con -i directo
+  del HEAD y una lista corta de humo. Las rutas del VPS de las tandas (t0, t1, t2 por scp) se dejan escritas para ese
+  paso.
 
 ## 2. Preparación
 
@@ -168,16 +209,80 @@ Todas son de solo lectura. Dos formas:
 - **odoo-bin shell**: `env.cr.execute("""<SELECT>""")` y `print(env.cr.fetchall())`, sin `commit` (el shell hace
   `rollback` al salir).
 
-**N-1, neutralización** (antes de instalar R17 y otra vez antes del `-u`):
+**N-1, neutralización** (corregido el 30/11/2026, decisión 275): `staging/sql/n1.sql`, en t3 (tras `odoo neutralize`),
+t4, t5, t7 y t9. `odoo neutralize` de la 17 (`base/data/neutralize.sql`) desactiva los servidores de correo y deja
+**activo uno ficticio** («neutralization - disable emails», `smtp_host` `invalid`), desactiva los crons **salvo**
+`base.autovacuum_job`, marca `database.is_neutralized`, neutraliza los webhooks y cambia `database.secret`; el de `iap`
+pone `+disabled` en los `account_token` (por eso no se vuelve a neutralizar entre P-04 y S-14).
 
-```sql
-SELECT key, value FROM ir_config_parameter WHERE key = 'database.is_neutralized';
-SELECT id, name, active, smtp_host FROM ir_mail_server ORDER BY id;
-SELECT count(*) FILTER (WHERE active) AS crons_activos, count(*) AS crons FROM ir_cron;
-```
+Se espera:
 
-Se espera `database.is_neutralized` = `True`, ningún servidor de correo activo y los crons desactivados. Si no:
-**C**, y no se sigue.
+- `database.is_neutralized` = `true`;
+- correo saliente activo: uno, el `invalid`;
+- crons activos: uno, `base.autovacuum_job` (con `max_cron_threads = 0` tampoco corre);
+- correo entrante activo: ninguno;
+- webhooks sin neutralizar: ninguno.
+
+Si no: **C**, y no se sigue. El `-i` de R17 crea siete crons activos de los `pns_*` (el `-u` al HEAD, ninguno): t4 y
+t7 los vuelven a desactivar y los listan (`#CAB|crons re-neutralizados`); en producción quedarán activos.
+
+### 2.5 Tandas
+
+Scripts en `docs/pendiente/staging/` (paso F3.2b; ensayados en local, anexo A). Las lanza Sergio en su equipo; las del
+VPS (t0, t1 y t2 con `STG_DESTINO=vps`) quedan para la implantación (decisión 276).
+
+- **Dónde:** `t2_codigo.sh` y `te_traer.sh` desde el repo; las demás desde la copia que deja t2 en
+  `~/pns_ai_17/staging/tandas/` (cada una comprueba allí `huellas.txt`). Parámetros sin secretos en `stg.env`; las
+  contraseñas de la instancia las genera t1 en `replica/.env` (600) y no se muestran; la de los usuarios y la clave
+  MCP se piden sin eco.
+- **Modos:** sin variables, prueba (comprueba y dice qué haría); `CONFIRMAR=1` escribe. Cada línea sale `OK`, `INFO`
+  (no bloquea) o `FALLO`; al final, `== STG tN: TODO OK. <siguiente>` o `== STG tN: n FALLO(S)`.
+- **Salidas:** `~/pns_ai_17/staging/salidas/` (700, fuera del repo; pueden llevar datos del cliente), con sus
+  sha256 en `indice.txt`. Al documento pasan solo las líneas `#RES|id|estado|nota`, `#F3|id|síntoma` y
+  `#CAB|campo|valor` (las reúne `te_traer.sh`) y las de `consola.js` y `resultados_manual.txt`.
+- **Docker:** solo el proyecto `stg_pns_ai_17` (`docker compose -p … --project-directory …`); odoo, `-i`, `-u` y
+  `odoo shell` con `docker compose run --rm -T` y `--logfile=` (decisión 266); SQL de lectura con psql y
+  `default_transaction_read_only=on`.
+- **Orden:** `t2 tandas arbol|<commit>`, t0, `t2 addons`, `t2 codigo bfa6b49…`, `t2 codigo <HEAD>`, t1, t3, t4
+  (`CONFIRMAR=1`), t4 (`USUARIOS=1 CONFIRMAR=1`), sesión 1, t5, t6, t7, sesión 2, `t8 PARTE=http`, sesiones 3 y 4,
+  `t8 PARTE=log`, t9, `te_traer.sh` (sección 9).
+- **Addons de la réplica** (todos `:ro`, en este orden, como odoo-dev): `pns_*` del paso (`git archive` de `bfa6b49`
+  o del HEAD); ADIPER, rama 17.0 en `6c82a18` (`git archive`); third_party, 17.0 publicada en `95110bd` (`git
+  archive`; decisión 269); vertical-instaladores y OCA, de `/opt/odoo-src/17.0`. Paridad (t3, `paridad.py`, con el
+  criterio de `check_python_external_dependency`, `odoo/modules/module.py:494`): 171 módulos de la copia y los 3
+  `pns_*`, ninguno sin código, ninguna librería que falte; `hr_employee_id` y `project_task_code`, en dos rutas (gana
+  la primera, como en odoo-dev).
+
+| Archivo | Líneas | SHA-256 | Uso |
+|---|---|---|---|
+| `comun.sh` | 224 | `5d6b25fd92e2fbd7d3272b4a4ef85d1b117f7b77123833c5ef407872ffd3141b` | funciones comunes |
+| `stg.env` | 59 | `1fafa449f618f32977d72ab44028be671c14a5760a445e6bbe75c9958ab0b6f8` | parámetros |
+| `t0_inventario.sh` | 87 | `5aac40e1c86b08f2c417ae6bbaeaa1ece1e822250e10c4facbedfc20fa206fe8` | inventario |
+| `t1_montar.sh` | 219 | `bb79b25f5e9888a42e5041e646fd6b1a301933dc196073f773506dbfed31fd53` | instancia |
+| `t2_codigo.sh` | 149 | `10579d42247de22875a2f605ed1b46a51061bfbb2422554fdbd6054e82a6aa21` | entregas |
+| `t3_bd.sh` | 126 | `221ede2db9c4c83e3dd555f6a940abd839ac729f12c492109d62f1e55331ab42` | BD, N-1 |
+| `t4_r17.sh` | 117 | `aac9dc7d569ae38db9b323f5d55e8c3e3e43ff74bfb30c74d6ee90f33e191b31` | R17 |
+| `t5_antes.sh` | 83 | `808a51eeffdc6ac9f87c8dbd1646ce9e6751b4da983de4b2b34e422bb123ae64` | P-01 a P-08 |
+| `t6_copia.sh` | 97 | `6415a1de8e83c4d1f6bba6d714ea79ed3a51051aa2e1e47e3d50d7c772418639` | copia |
+| `t7_actualizar.sh` | 98 | `106af3c724e6684b0085e13ad84a044ba689eb193ea02cd0e77f59c9e1fc4813` | ACT, S-32 |
+| `t8_despues.sh` | 184 | `545fb419d5b9f8bdb283114145f9e26e4075f2942f21f883476be069b010d911` | S automáticas |
+| `t9_cierre.sh` | 70 | `7850531f312e0e9d75762c7f90ddea0a9333aec11139b0223e88e36f24fa4e08` | cierre |
+| `te_traer.sh` | 39 | `f4cd9eb2b8d8d7fbe79277f75408a9973d4e9dc44b0a8042760d37bb69cddf6c` | resultados |
+| `sql/n1.sql` | 25 | `28e953815ca4a98746a4555288430dcfff156adf4c2bf3c36ec028051075e5af` | N-1 |
+| `sql/antes.sql` | 71 | `31b2e2a5b3052426e239e2b7fb658baae4ffdaec3b0ea6e23cc8946dc14304c6` | P-01 a P-08 |
+| `sql/despues.sql` | 34 | `9d93da55ca5effa18c7ab26213b8a68f3f96ee4f43229a011ad2b04c69b1b9aa` | S-14, S-18, S-32 |
+| `paridad.py` | 84 | `8c00985948b2d13633c2bef3488b9c78475dcd11ae4031d7c16d004c2d60069f` | paridad |
+| `crear_usuarios_stg.py` | 258 | `551a91558016528c81fe3e39a133e8f8a22ab8bb59c1ed1ce716f018a66f6fea` | usuarios |
+| `s10_redireccion.py` | 44 | `e863136480924bf85e018dded2dda7a24c8513577fd969a676171530f857c016` | S-10 |
+| `origenes.py` | 36 | `b972a1161482c9614600bb9abda7a087dedb0697bdfcd69c1c408d47b9438771` | P-07 en t9 |
+| `cierre.py` | 56 | `a89bf61ccf0b4d8472f1a3db0bb038f7c77805847773c7b12f5dbb146ebcc508` | t9 |
+| `pruebas/redir.py` | 29 | `52fb16d0951ccfa161ee9668665306102d33f6defa78063ad6f4d61e2571c783` | 301 de S-10 |
+| `consola.js` | 75 | `9ce9e92bd2781ecfe7845000b0250ce5d8f1a23b2c421400cf0936485cc53cfe` | S-07, S-30, S-40 |
+| `resultados_manual.txt` | 52 | `46f6a96d0960dfc02ca939ea2482601882f45e3c38c8d0f58121f3357d158f4e` | S manuales |
+| `huellas.txt` | 24 | `174c86d6522201ada34def860fda3756705d3d441b12609e4afcb6fa1cfdd56a` | huellas |
+| `ensayo/stg.env` | 26 | `aae1f6adc75553db0e2aac80831c2d565420491cf06a5c61ebed3767fa812354` | ensayo |
+| `ensayo/siembra.py` | 74 | `0ff703ab18090bae099ffcb2bed4ba31b8800b80d5e64e97a8c5da98b1b08fcd` | ensayo |
+| `ensayo/negativos.sh` | 167 | `3b6d9a587099de4d4e481cde6e4b7c013d6dc7887c930bfc531e9237a2e82ae5` | ensayo |
 
 ## 3. Antes de actualizar (con R17 sin parches)
 
@@ -322,6 +427,9 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
 
 - **WARNING esperados del fabricante** (los mismos que en el laboratorio; restos, sección 2): dos campos con la misma
   etiqueta en `ai.log` («Client») y en `ai.trusted.action` («Model»), y «skip retired unlink» de `ai_skill_disk`.
+- **Con las tandas** (sección 2.5): t7 hace los pasos 1 a 5 y analiza el log. Además de los ERROR, para con «invalid
+  custom view(s)»: en la 17 una vista personalizada rota que hereda de un `pns_*` es solo un WARNING y el `-u`
+  termina bien (lo vio el ensayo, anexo A).
 - **Con un `ERROR` o `CRITICAL`:** no se sigue con las S. Se copia el bloque del log en una F3-n. Si deja la BD a
   medias, se restaura la copia de seguridad. Destino: **C** si es del entorno (una librería, la configuración) y
   **L** si es del código.
@@ -828,30 +936,34 @@ o log); cómo reproducirlo; antecedentes buscados; destino (**L** con la tanda T
 - el documento del staging y la actualización de restos y plan en un [DOC];
 - ninguna FALLA abierta en seguridad ni regresión.
 
-## 9. Orden de ejecución
+## 9. Orden de ejecución (por sesiones; decisión 275, 30/11/2026)
 
-1. Preparación con R17 sin parches (sección 2.3, puntos 1 a 6): N-1, la instalación, los usuarios, el proveedor y
-   los datos de prueba y «antiguos».
-2. P-09 (el «antes» de F1-9), mientras sigue R17.
-3. P-01 a P-08.
-4. N-1 otra vez y copia de seguridad; el `-u` (sección 4), su log y S-32.
-5. Humo: S-11, S-30 y S-27.
-6. `pns_base`: S-01 y S-02.
-7. Administración MCP: S-03 a S-06, S-08 a S-10, S-15 y S-16.
-8. Sandbox: S-12, S-13 y S-14.
-9. HTTP y MCP: S-19, S-20 y S-21.
-10. Marcas y tarjetas: S-22 a S-26.
-11. Lienzo: S-31 y S-33 a S-39.
-12. Gráficos: S-40.
-13. Multiusuario: S-07, S-17, S-18 y S-29.
-14. Cierre:
-    - borrar los datos hostiles (el contacto de S-36 y el plan de S-26);
-    - quitar el origen de prueba de `mcp_allowed_origins` y apagar la redirección 301;
-    - revocar las claves MCP de los `seges_stg_` y la clave de IA del staging (decisión 255);
-    - archivar los `seges_stg_` con el script (`SEGES_STG_MODO=archivar`, primero en prueba);
-    - el [DOC] de la sesión (decisión 256).
+Tandas en la sección 2.5; las S manuales, en `staging/resultados_manual.txt` (una línea `#RES` por comprobación).
 
-Los casos con proveedor real se concentran en los pasos 5, 10, 11 y 12, para controlar el gasto.
+1. **Preparación (tandas, R17):** `t2 tandas`, t0, `t2 addons`, `t2 codigo` de `bfa6b49` y del HEAD, t1, t3 (copia,
+   `odoo neutralize`, paridad y N-1), t4 con `CONFIRMAR=1` (-i de R17, usuarios en modo de prueba, web en marcha) y
+   t4 con `USUARIOS=1 CONFIRMAR=1` (usuarios guardados).
+2. **Sesión 1, con R17** (perfil de Chrome «stg-r17», que se conserva; ADM y U): el proveedor, el agente, las claves
+   MCP, los datos de prueba y los «antiguos» (sección 2.3, puntos 4 a 6); el adjunto de U para S-21 (su id, en
+   `STG_ATT_ID` de `stg.env`); P-09.
+3. **Tandas:** t5 (N-1 y P-01 a P-08), t6 (copia; deja el web parado) y t7 (-u, su log, P-01, S-32 y arranque).
+4. **Sesión 2, administración** (ventana privada, entrando uno detrás de otro): ADM añade el origen de S-19 en Ajustes
+   y hace S-09, S-15, S-16, S-08 (su parte), S-01 (la interfaz) y S-03; AIA, S-02, S-04, S-05 y S-06; AIA2, S-02 y
+   S-04 (su variante) y S-17 (ADM → AIA2 en la misma pestaña); NOAI, S-02. Después, `t8 PARTE=http` (S-14, S-18,
+   S-10, S-19 y S-20 por `curl`, S-21 por HTTP y S-27 en JSON).
+5. **Sesión 3, chat con proveedor real** (antes, la confirmación de la decisión 258 precisada; U en el perfil
+   «stg-r17»): S-11, S-30, S-27 (menú), S-12, S-13 (con `crm_iap_mine`, también sus métodos de §9), S-22, S-23, S-26
+   (con P-09, **G**), S-31, S-33 (U), S-35 a S-40, S-21 (descargas), S-34 (U comparte con NOAI), S-08 (U) y S-28;
+   después U2, en el mismo navegador, para S-29.
+6. **Sesión 4, multiusuario simultáneo** (dos perfiles): S-07 (A = AIA, B = AIA2), S-34 (NOAI recibe el aviso; AIA
+   abre, borra, guarda y «Stop sharing»); con la compañía B, S-24, S-25 (UA y ADM) y S-33 (UA); S-19 (página local
+   y cliente de escritorio) y S-20 (cliente SSE real).
+7. **Tandas:** `t8 PARTE=log` (S-01, S-28, S-31 y S-39 en el log desde t7), t9 (prueba y `CONFIRMAR=1`: contacto
+   hostil, orígenes como en P-07, servicio «pruebas» parado y archivo de los `seges_stg_`; lista lo que se revoca a
+   mano: claves MCP, clave de IA, cliente de escritorio y página local) y `te_traer.sh`; el [DOC] de la sesión
+   (decisión 256).
+
+Los casos con proveedor real se concentran en la sesión 3 (y P-09 en la 1), para controlar el gasto.
 
 ## 10. Huecos de prueba que quedan como resto
 
@@ -869,3 +981,60 @@ real (S-38).
 
 (Vacío.) Un bloque por pasada al staging, con su fecha, el commit probado y las filas que cambian; los bloques
 anteriores no se reescriben.
+
+## Anexo A. Ensayo local (30/11/2026, paso F3.2b)
+
+- **Dónde:** el scratchpad del agente (desechable), proyecto `ens_pns_ai_17`, `127.0.0.1:8290`, BD `ens_pns_ai_17`
+  (`ensayo/stg.env`). Misma copia de origen (solo se lee), misma imagen (`odoo-dev:17-adiper`) y mismos addons que la
+  réplica; nunca las dos instancias en marcha a la vez. `ensayo/siembra.py` sustituye a la sesión 1 (sin proveedor:
+  una sesión de U, una página compartida con NOAI, el adjunto de S-21 y la clave MCP de U); el origen de S-19 lo pone
+  `origenes.py` tras t7 (en la réplica, ADM en la sesión 2).
+- **Pasada positiva** (t2 → t9 `CONFIRMAR=1`, 6 min 36 s; t5 → t9 repetidas con la versión final de las tandas):
+
+| Tanda | Resultado | Notas |
+|---|---|---|
+| t2 | OK | árboles 670 `826d72db…` (R17) y 707 `1a78d629…` (HEAD), los de F3.2a; marcadores 0 y 160 |
+| t0, t1 | OK | 65 carpetas en `addons_path`; core 17.0-20260908; openpyxl, reportlab y requests se importan |
+| t3 (`.zip`) | OK, 36 s | 198 MB de BD, 10656 archivos de filestore; paridad 174 / 0 / 2 / 0; N-1 corregido en OK |
+| t4 | OK, 1 min 44 s | -i sin ERROR; WARNING conocidos 2, 1 y 3; 7 crons re-neutralizados; 7 usuarios |
+| t4 `USUARIOS=1` | OK | `== COMMIT`; 7 `seges_stg_` activos |
+| t5 | OK | P-01 a P-08 en OK; P-01 muestra `crm_iap_mine` y `spreadsheet*` (S-13 y S-40) |
+| t6 | OK, 14 s | 667 tablas con datos, 10684 archivos |
+| t7 | OK, 1 min 32 s | registro en 75-77 s; WARNING 2, 2 y 1 (como el laboratorio); S-32 en OK; 0 crons |
+| t8 `http` | OK | S-14 igual; S-19 una cabecera; S-20 404, un evento; S-21 404, 200, 404; S-10 redirección |
+| t8 `log`, t9 | OK | t9: contacto, orígenes como en P-07, servicio «pruebas» parado y 0 `seges_stg_` activos |
+
+- **Segunda pasada:** `t6 restaurar`, t5 y t7, en OK (las mismas S-32 y ACT).
+- **Negativos** (`ensayo/negativos.sh`; cada uno, con FALLO y sin escribir nada salvo los dos del -u):
+
+| Caso | Provocación | Esperado | Obtenido |
+|---|---|---|---|
+| `tanda_alterada` | una línea añadida a t5 en la copia | FALLO de huellas | FALLO; estado igual |
+| `n1_cron`, `n1_cron_t7` | un cron reactivado | FALLO de N-1 en t5 y t7 | FALLO; estado igual |
+| `n1_correo` | un servidor de correo real activo | FALLO de N-1 | FALLO; estado igual |
+| `noupdate_t5`, `noupdate_t7` | `noupdate` verdadero en la regla del 28 | FALLO de P-03 | FALLO; estado igual |
+| `p02` | un usuario de portal en una página | `#RES\|P-02\|FALLA` (INFO) | así; estado igual |
+| `p05` | un servidor MCP activo con URL que redirige | FALLO de P-05 | FALLO; estado igual |
+| `orden_t5_head` | el HEAD montado antes de t5 | FALLO «montado = R17» | FALLO; estado igual |
+| `huella_head` | un byte añadido al `.tar.gz` del HEAD | FALLO de la entrega | FALLO; estado igual |
+| `sin_copia` | sin `copia_ok` | FALLO en t7 | FALLO; estado igual |
+| `t1_repetida`, `t3_bd_existe`, `t4_repetida` | repetir t1, t3 y t4 | FALLO sin escribir | FALLO; estado igual |
+| `third_party_opt` | `/opt/odoo-src/17.0/third_party` en los addons | FALLO de la 269 | FALLO con los 3 `pns_*` |
+| `s14` | `write_date` de `iap_account` cambiado | FALLO de S-14 | FALLO; estado igual |
+| `analizador` | WARNING nuevo de `pns_*`, ERROR, Traceback, sin «Modules loaded.» | 1 fallo cada uno | 1 cada uno |
+| `vista_custom` | vista personalizada rota sobre una de `pns_ai_chatboo` | FALLO tras el -u, web parado | así |
+| `u_error` | un trigger hace fallar el -u en la regla del 28 | FALLO, `#F3`, web parado | así; `t6 restaurar` |
+
+- **Otras rutas de t3:** BD de demostración pequeña (`base` y `contacts`, 37 MB, para ir más rápido) y `.dump` con su
+  filestore (la copia de t6): las dos en OK, con N-1. Con un `.dump` la paridad no tiene la lista de módulos (no hay
+  `manifest.json`): solo comprueba los `pns_*`.
+- **Correcciones que dejó el ensayo en las tandas:** `--logfile=` en lugar de `--logfile=False` (decisión 266); los
+  crons que crea el -i (N-1); «invalid custom view» como FALLO (sección 4); la paridad de librerías con el criterio de
+  Odoo (`pyncclient` se importa como `nextcloud_client`); los WARNING de los `pns_*` por el mensaje, no por la línea
+  (el nombre de la BD del ensayo lleva «pns»); la 269 por el nombre del módulo (la ruta de la réplica lleva
+  `/pns_ai_17/`); S-20 cuenta el evento por su línea `data:` (la respuesta no lleva `event:`).
+- **No se valida en local:** el camino del VPS (`STG_DESTINO=vps`, `ssh` y `scp`, `sudo install`, `/opt/odoo*`); las S
+  con proveedor real y las de interfaz; el cliente MCP de escritorio y el cliente SSE real; la página local de S-19 en
+  Chrome; `consola.js` en Chrome.
+- **Disco y tiempo:** ensayo, ~1,1 GB (volúmenes 0,9 GB de BD y 0,1 GB de filestore; carpeta 0,1 GB); réplica,
+  ~0,5 GB. Pasada positiva, 6 min 36 s; segunda pasada y negativos, ~15 min.
