@@ -76,3 +76,6 @@ from . import test_seges_safe_plan_views
 # Seges: tests de la fase 2 en la 17, tanda T10a (parche 49, F1-12).
 # Ver docs/pendiente/parches_pns_ai.md
 from . import test_seges_safe_plan_describe
+# Seges: tests de la fase 2 en la 17, tanda T10b (parche 51, ack_record_card).
+# Ver docs/pendiente/parches_pns_ai.md
+from . import test_seges_ack_record_card
