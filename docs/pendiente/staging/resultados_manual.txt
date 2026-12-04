@@ -3,9 +3,23 @@
 # bloqueada. En la nota, lo que se vio (pantalla, consola o Red), sin datos del cliente.
 # Fecha y quién: en la cabecera de cada sesión. Las líneas de consola.js se pegan tal cual.
 #
-# == Sesión 1 (R17, perfil «stg-r17»; ADM y U) fecha: ____ quién: ____
-#RES|PREP|pendiente|proveedor, agente, claves MCP, datos de prueba y datos «antiguos» (2.3)
-#RES|P-09|pendiente|
+# == Sesión 1 (R17, perfil «stg-r17»; ADM y U) fecha: 04/12/2026 (bloque A, 30/11/2026) quién: Sergio
+# Modelo: bloque A con models/gemini-3.5-flash-lite (sin turnos); bloque B con models/gemini-3.6-flash.
+#RES|B0|observado|menú Chatboo de la pantalla de inicio (U, 13:18): KeyNotFoundError «chatboo.action» (selectMenu > doAction > _executeClientAction), no abre el panel; R17 no registra la etiqueta y depende de interceptar doAction (chatboo_overlay.js:34-38), igual en HEAD; el icono de la barra superior sí abre
+#RES|B1|OK|13:19 gráfico seges_stg_grafico en la burbuja; sesión 2, turno RREC, 48 119 tokens
+#RES|B2|OK|13:20 chip eventos_calendario_seges_stg.xlsx, adjunto 194806 en chatboo.session 4; 4 filas, todas seges_stg_; columnas id, Nombre, Fecha de Inicio; fechas en UTC sin convertir, como en B3
+#RES|B3|OK|13:21 página 1 de U (sesión 5) compartida con NOAI a las 13:23:30; P-02 = 0; título guardado «Eventos de calendario con prefijo seges_stg_», no el pedido; fechas en UTC sin convertir (evento 3 13:45 en lugar de 14:45)
+#RES|B4|no confirmado|13:26 y 13:31: page_url([]) devuelve '' sin filas (chatboo_canvas.py:895), sin página ni aviso en ai.log; en el reintento el modelo dice «creada»
+#RES|B4|OK|13:55 repetido con una fila literal: lienzo de la sesión 9 (canvas_rev 1, la última página de su chat), título «Página seges_stg_fondo_azul», solo el texto; fondo azul #1d4ed8 en :root y #0f172a con html[data-theme="dark"] (se vio el oscuro)
+#RES|B5|OK|adjunto 194807 seges_stg_s21.txt en discuss.channel 16 (grupo con ADM y NOAI), U ya no es miembro; STG_ATT_ID=194807
+#RES|B6|OK|plan 1 WRIT00000001 (T0 13:38:52, caduca 13:53:52) confirmado por ADM desde Autorizaciones a las 13:46:15: executed, write calendar.event [54]; diario 1 applied (S-06)
+#RES|P-09|bloqueada|13:44: el modelo no escribió el HTML (respuesta vacía; repitió la consulta y el mismo plan WRIT00000001); «HTML» en el texto generó un chip export.html pendiente de 0 B, sin adjunto; sin escribir en la BD
+#RES|P-09|observado|tras confirmar ADM (13:46:15), la tarjeta desaparece de la ventana de U; el chat no muestra ningún aviso de ejecución
+#RES|P-09|bloqueada|bis, WRIT00000002 (T0 13:57:19): 13:58:00 HTTP 429 en la 1.ª ronda; 14:00:43 el modelo escribió el HTML en un bloque de código sin herramientas, el motor lo bloqueó (no-tool-as-final, engine_turn_close.py:271) y la 2.ª ronda dio HTTP 429; U canceló el plan a las 14:01:21 (cancelled, sin fila en el diario, evento 54 sin cambios)
+#RES|P-09|observado|la tarjeta del plan bis muestra «<p>seges_stg_p09 segundo</p>»: description es fields.Html; el modelo leyó el Markup del valor anterior y propuso el HTML literal (el plan 1 llevaba texto plano)
+#RES|INC|bloqueada|429 de la cuota diaria gratuita de Google (GenerateRequestsPerDayPerProjectPerModel-FreeTier, retryDelay ~19 h) a las 13:58:00 y 14:00:59; el usuario ve «No se pudo contactar con el proveedor de IA»; sin más turnos con el modelo hoy
+#RES|N-1|OK|tras las repeticiones: is_neutralized, un correo invalid, un cron autovacuum, 0 entrantes, 0 webhooks
+#RES|PREP|parcial|A0 a A7 y B0 a B6 (B4 tras repetir); P-09 bloqueada (motor + cuota diaria)
 #
 # == Sesión 2 (administración; ADM, AIA, AIA2 y NOAI) fecha: ____ quién: ____
 #RES|S-01|pendiente|interfaz (el log, en t8 PARTE=log)
@@ -15,7 +29,7 @@
 #RES|S-05|pendiente|
 #RES|S-06|pendiente|
 #RES|S-08|pendiente|parte de ADM
-#RES|S-09|pendiente|
+#RES|S-09|no aplica|con este proveedor (Gemini por «OpenAI / OpenAI-Compatible»): «Ver modelos» no trae título, solo el slug (A2, 30/11/2026); referencia: test_seges_display_name.py del laboratorio (parche 40)
 #RES|S-15|pendiente|
 #RES|S-16|pendiente|
 #RES|S-17|pendiente|

@@ -1,7 +1,8 @@
 # Staging de `pns_ai` en la 17 (fase 3)
 
 - **Fecha:** 30/11/2026 (paso F3.1: plan del staging; paso F3.2b: tandas, ensayo y réplica local; paso F3.3,
-  sesión 1: guion y retoques; decisiones 254 a 279).
+  sesión 1: guion y retoques; decisiones 254 a 279). Sesión 1 hecha el 04/12/2026, con el bloque A el 30/11/2026
+  (registro en la sección 11).
 - **Propósito:** reunir en una sola lista, sin duplicados, las comprobaciones del staging de `pns_base`,
   `pns_ai_mcp` y `pns_ai_chatboo` con los parches de la fase 2, y anotar aquí sus resultados. Es el paso previo
   al PR a `17.0` (decisiones 114 y 257).
@@ -128,7 +129,9 @@ Decisiones de Sergio del 30/11/2026, sesión 1 (paso F3.3):
     clave nueva solo para el staging, en un proyecto sin facturación. Se apoya en las condiciones de la API de Gemini
     vigentes desde el 23/03/2026: en el Espacio Económico Europeo, las reglas de uso de datos del servicio de pago se
     aplican también a la cuota gratuita. Fuente: «Gemini API Additional Terms of Service», vigentes desde el
-    23/03/2026, https://ai.google.dev/terms, apartado de uso de los datos (EEE, Suiza y Reino Unido). La página de
+    23/03/2026, https://ai.google.dev/terms, apartado de uso de los datos (EEE, Suiza y Reino Unido); ancla de la
+    cláusula: https://aistudio.google.com/docs/terms#data-use-paid. Sergio comprobó la cláusula del EEE el 30/11/2026
+    (añadido el 04/12/2026, cierre de la sesión 1). La página de
     precios marca la cuota gratuita como «used to improve our products» con carácter general; lo que vale son las
     condiciones. Por eso las reglas para los textos (solo `seges_stg_`, «no consultes Odoo»,
     sin «Descubrimiento» ni `customer_360`, `pipeline` y `financial_health`) son obligatorias en todos los turnos.
@@ -144,7 +147,10 @@ Decisiones de Sergio del 30/11/2026, sesión 1 (paso F3.3):
     - lo que lean las herramientas del motor, que es todo lo que puede leer el usuario;
     - en cada página del lienzo, «Company: <compañía activa>» (decisión 278);
     - el historial de la sesión.
-  - Cómo se limita: chatear desde el menú «Chatboo» o con un registro `seges_stg_` en pantalla; textos cerrados
+  - Cómo se limita: abrir Chatboo con el icono de la barra superior desde la pantalla de inicio de aplicaciones,
+    sin ningún registro en pantalla, también tras cada F5 (corregido el 04/12/2026: el menú «Chatboo» de la
+    pantalla de inicio falla en R17, B0 del anexo B; antes decía «desde el menú «Chatboo» o con un registro
+    `seges_stg_` en pantalla»); textos cerrados
     («solo … cuyo nombre empieza por seges_stg_», «no consultes Odoo»), nunca abiertos del tipo «lista los
     contactos»; no usar las habilidades de fábrica `customer_360`, `pipeline` ni `financial_health` (envían además la
     compañía); no lanzar Motor de IA → Conocimiento → «Descubrimiento» (crea contextos con lo instalado en la BD).
@@ -245,18 +251,22 @@ conversacional (`group_ai_conversational`).
    `pns_ai_chatboo`, sin cadena (S-27 empieza sin ella), y las claves MCP de U, U2 y AIA2 (sección 2.2). Antes, el
    renombrado de la compañía A (A0, decisión 278). Guion: anexo B.
 5. Datos de prueba con el prefijo `seges_stg_` (decisión 258): eventos de calendario de U (los registros de los
-   textos al modelo), contactos con foto de ADM (S-33; necesitan la decisión 277), un partner en la compañía B (lo
+   textos al modelo), contactos con foto de U (S-33, que pide contactos propios de U; necesitan la decisión 277;
+   corregido el 04/12/2026: antes decía «de ADM»; en A7 los creó U), un partner en la compañía B (lo
    crea el script), una habilidad propia de U en «Mis Habilidades» (S-28; sin modelo) y filas del diario (S-06): salen
    al confirmar un plan, así que necesitan el modelo (anexo B, B6).
 6. Datos «antiguos», con R17 y con datos de prueba, en un perfil de Chrome que se conserva para S-40 (paso 5); cada
    uno en su propio chat, porque el lienzo de una sesión cambia con cada página:
    - una sesión con un gráfico (S-40, paso 4);
-   - una página del lienzo sin filas, «fondo azul» (S-37): es el lienzo de su sesión (`canvas_design`);
+   - una página del lienzo «fondo azul» (S-37): es el lienzo de su sesión (`canvas_design`); se crea con una fila
+     literal, porque `open_page` sin filas no la crea (corregido el 04/12/2026; antes decía «sin filas»; B4 del
+     anexo B y sección 11); en la sesión 1 es el lienzo de la sesión 9 de U;
    - un turno con chips de descarga (S-21);
    - una página compartida con un interno (S-34 y P-02): la copia fija que crea «Compartir» en el lienzo
      (`chatboo.canvas.page`);
    - el adjunto de U para S-21: un archivo de U en un grupo de Conversaciones del que U sale después (los chips de
-     descarga no sirven: son adjuntos sin registro, que su creador siempre lee).
+     descarga no sirven: quedan ligados a la sesión de Chatboo de su creador, que siempre los lee; corregido el
+     04/12/2026: antes decía «son adjuntos sin registro»; en B2, el `.xlsx` 194806 quedó en `chatboo.session` 4).
 7. Para HTTP y MCP:
    - un cliente MCP de escritorio con la clave de U (la regenerada en S-15);
    - una página estática en un origen que se añade a `pns_ai_mcp.mcp_allowed_origins` solo durante la prueba
@@ -351,10 +361,14 @@ VPS (t0, t1 y t2 con `STG_DESTINO=vps`) quedan para la implantación (decisión 
 | `pruebas/redir.py` | 29 | `52fb16d0951ccfa161ee9668665306102d33f6defa78063ad6f4d61e2571c783` | 301 de S-10 |
 | `consola.js` | 75 | `9ce9e92bd2781ecfe7845000b0250ce5d8f1a23b2c421400cf0936485cc53cfe` | S-07, S-30, S-40 |
 | `resultados_manual.txt` | 52 | `46f6a96d0960dfc02ca939ea2482601882f45e3c38c8d0f58121f3357d158f4e` | S manuales |
-| `huellas.txt` | 24 | `0858ffd1578ba231b30ea319b6952b5b485ce91b3ada0992c0ae17cd59b56708` | huellas |
+| `huellas.txt` | 23 | `af7b655bdd3218415c8bb696a18b503596976e1c746faaf54dc05b638e2825f5` | huellas (nota) |
 | `ensayo/stg.env` | 26 | `aae1f6adc75553db0e2aac80831c2d565420491cf06a5c61ebed3767fa812354` | ensayo |
 | `ensayo/siembra.py` | 74 | `0ff703ab18090bae099ffcb2bed4ba31b8800b80d5e64e97a8c5da98b1b08fcd` | ensayo |
 | `ensayo/negativos.sh` | 167 | `3b6d9a587099de4d4e481cde6e4b7c013d6dc7887c930bfc531e9237a2e82ae5` | ensayo |
+
+Nota: `resultados_manual.txt` fuera de las huellas desde el 04/12/2026 (cambia en cada sesión). Es el cuaderno de
+resultados, no una tanda: su fila conserva las líneas y la huella del 30/11/2026, y `t2 tandas` ya no lo copia
+(copia lo que lista `huellas.txt`). `huellas.txt` pasa de 24 a 23 líneas.
 
 ## 3. Antes de actualizar (con R17 sin parches)
 
@@ -608,6 +622,7 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
 - **Con Gemini (decisión 258 de la sesión 1):** el título sale del campo `name` de cada modelo de `/models`
   (`pns_ai_mcp/utils/model_catalogue.py:98`). Si en A2 del anexo B «Ver modelos» no trae título, S-09 queda como «no
   aplica con este proveedor», con referencia a `test_seges_display_name.py` del laboratorio (el test del parche 40).
+- **Resultado (04/12/2026):** no aplica con este proveedor: en A2 «Ver modelos» no trae título, solo el slug.
 - **Si falla:** L.
 
 #### S-10 · Servidor MCP que redirige
@@ -900,7 +915,8 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
 #### S-37 · Editar una página antigua
 
 - **Origen:** parche 29 (6d′), §11.
-- **Preparación:** proveedor real; la página antigua «fondo azul» (sección 2.3).
+- **Preparación:** proveedor real; la página antigua «fondo azul» (sección 2.3): el lienzo de la sesión 9 de U
+  (04/12/2026, B4 repetido; `canvas_rev` 1). No se escribe nada más en esa sesión antes de S-37.
 - **Pasos:** editarla sin filas; poner un valor con `"`.
 - **Esperado:** se edita; el valor se ve con sus comillas.
 - **Si falla:** L.
@@ -949,7 +965,7 @@ laboratorio); `bloqueada` (no se pudo ejecutar; con el motivo).
 
 | id | Estado | Fecha | Quién | Nota / evidencia |
 |---|---|---|---|---|
-| N-1 | pendiente | | | |
+| N-1 | OK | 04/12/2026 | agente | tras el bloque B y las repeticiones (también el 30/11/2026, tras el bloque A) |
 | P-01 | pendiente | | | |
 | P-02 | pendiente | | | |
 | P-03 | pendiente | | | |
@@ -958,7 +974,7 @@ laboratorio); `bloqueada` (no se pudo ejecutar; con el motivo).
 | P-06 | pendiente | | | |
 | P-07 | pendiente | | | |
 | P-08 | pendiente | | | |
-| P-09 | pendiente | | | |
+| P-09 | bloqueada | 04/12/2026 | Sergio | sin HTML en la burbuja: `no-tool-as-final` y 429; rediseñar (sección 11) |
 | ACT | pendiente | | | |
 | S-01 | pendiente | | | |
 | S-02 | pendiente | | | |
@@ -968,7 +984,7 @@ laboratorio); `bloqueada` (no se pudo ejecutar; con el motivo).
 | S-06 | pendiente | | | |
 | S-07 | pendiente | | | |
 | S-08 | pendiente | | | |
-| S-09 | pendiente | | | |
+| S-09 | no aplica | 04/12/2026 | Sergio | Gemini: «Ver modelos» sin título; `test_seges_display_name.py` |
 | S-10 | pendiente | | | |
 | S-11 | pendiente | | | |
 | S-12 | pendiente | | | |
@@ -1005,8 +1021,42 @@ laboratorio); `bloqueada` (no se pudo ejecutar; con el motivo).
 
 ## 7. Fallos F3-n
 
-(Vacío.) Formato de cada entrada: id `F3-n`; comprobación (S-nn o P-nn) y fecha; síntoma literal (pantalla, consola
-o log); cómo reproducirlo; antecedentes buscados; destino (**L** con la tanda T11, **R**, **C** o **G**) y su estado.
+(Ninguna F3-n todavía.) Formato de cada entrada: id `F3-n`; comprobación (S-nn o P-nn) y fecha; síntoma literal
+(pantalla, consola o log); cómo reproducirlo; antecedentes buscados; destino (**L** con la tanda T11, **R**, **C** o
+**G**) y su estado.
+
+### 7.1 Observaciones sin número (sesión 1, 04/12/2026)
+
+Sin clasificar: Sergio y el agente deciden después cuáles pasan a F3-n, a resto o a nada. Código de R17 (`bfa6b49`).
+
+- **a) Menú «Chatboo» de la pantalla de inicio (B0).** «Error del cliente de Odoo», `KeyNotFoundError: Cannot find
+  chatboo.action in this registry` (`selectMenu` > `doAction` > `_executeClientAction`); no abre el panel. La
+  etiqueta no se registra en el registro de acciones: depende de que `chatboo_overlay.js` intercepte `doAction`
+  (`CHATBOO_TAGS`, `:34-38`). Igual en el HEAD. El icono de la barra superior sí abre.
+- **b) Fechas en UTC sin convertir.** La página del lienzo (B3) y el `.xlsx` (B2) muestran `start` en UTC (evento 3:
+  13:45 en lugar de 14:45; U con `Europe/Madrid`).
+- **c) Título de la página.** El modelo elige el título (B3: «Eventos de calendario con prefijo seges_stg_» en
+  lugar de `seges_stg_compartida`; `_name_it_later` y `page_title`, `chatboo_canvas.py:907` y `:923`).
+- **d) El cierre y las páginas del lienzo.** El modo `archivar` de `crear_usuarios_stg.py` (t9) solo trata
+  `res.users`, `res.company` y `res.partner`: ni los lienzos de las sesiones ni `chatboo_canvas_page`. Pregunta
+  abierta para el cierre: qué se hace con ellas.
+- **e) `changes_info` con escapes.** Se guarda con `json.dumps(..., default=str)` sin `ensure_ascii=False`
+  (`pns_ai_mcp/models/safe_operation.py:503-504`) y la ficha del plan lo muestra como texto, sin widget
+  (`safe_operation_views.xml:110`): «Plan / cambios propuestos» sale con `\uXXXX`.
+- **f) Confirmación por un tercero.** Si ADM confirma desde «Autorizaciones», el bus `pns_safe_plan`
+  (`safe_operation.py:1745-1777`) solo retira la tarjeta de U (`_dropSafePlanCard`, `chatboo_app.js:1893`); el acuse
+  (`_finishVerificationOutcome`, `:1797`) solo sale al confirmar desde la tarjeta. U no ve ningún aviso en el chat.
+- **g) `description` es Html en la 17** (`calendar_event.py:123`). Tras leer `Markup('<p>…</p>')`, el modelo propuso
+  `<p>seges_stg_p09 segundo</p>` y la tarjeta lo pinta como texto (plan 2; el plan 1 llevaba texto plano).
+- **h) La palabra «HTML» crea un chip.** `parse_requested_export` (`artifact_export_request.py:46`) la toma como
+  formato pedido y, con filas en el turno, sale un chip `export.html` pendiente de 0 B (`artifact_export.py:217-226`);
+  no crea adjunto.
+- **i) `no-tool-as-final` frente a P-09.** Una respuesta de solo texto en la 1.ª ronda se bloquea y se pide otra
+  ronda (`engine_turn_close.py:233-275`): el HTML de P-09 no llega directo a la burbuja.
+- **j) El 429 como «No se pudo contactar».** Un 429 de cuota (`RESOURCE_EXHAUSTED`) se le muestra a U como
+  «Fallaron todos los proveedores del agente… No se pudo contactar con el proveedor de IA».
+- **Menores:** nombre duplicado de los contactos por los módulos de nombre y apellidos de ADIPER; avisos INFO de
+  `hr.applicant` al crear eventos (core, inofensivos); filas de `ai_mcp_user` que se crean al abrir «Usuarios».
 
 ## 8. Criterios para el PR a `17.0` (decisión 260)
 
@@ -1033,7 +1083,7 @@ Tandas en la sección 2.5; las S manuales, en `staging/resultados_manual.txt` (u
    y hace S-09, S-15, S-16, S-08 (su parte), S-01 (la interfaz) y S-03; AIA, S-02, S-04, S-05 y S-06; AIA2, S-02 y
    S-04 (su variante) y S-17 (ADM → AIA2 en la misma pestaña); NOAI, S-02. Después,
    `STG_ATT_ID=<id> PARTE=http bash t8_despues.sh` (S-14, S-18, S-10, S-19 y S-20 por `curl`, S-21 por HTTP y S-27
-   en JSON), con la clave de U regenerada en S-15.
+   en JSON), con la clave de U regenerada en S-15. Id de la sesión 1 (04/12/2026, decisión 279): `STG_ATT_ID=194807`.
 5. **Sesión 3, chat con proveedor real** (textos solo sobre `seges_stg_`, decisión 258 sustituida; al empezar, ADM
    crea el segundo proveedor de S-27; U en el perfil «stg-r17»): S-11, S-30, S-27 (menú), S-12, S-13 (con
    `crm_iap_mine`, también sus métodos de §9), S-22, S-23, S-26 (con P-09, **G**), S-31, S-33 (U), S-35 a S-40,
@@ -1063,8 +1113,50 @@ real (S-38).
 
 ## 11. Registro fechado
 
-(Vacío.) Un bloque por pasada al staging, con su fecha, el commit probado y las filas que cambian; los bloques
-anteriores no se reescriben.
+Un bloque por pasada al staging, con su fecha, el commit probado y las filas que cambian; los bloques anteriores no
+se reescriben.
+
+### Sesión 1: bloque A el 30/11/2026 y bloque B el 04/12/2026 (réplica local `stg_pns_ai_17`, R17 `bfa6b49`)
+
+- **Quién:** Sergio en el navegador (U en el perfil `stg-r17`, ADM en una ventana privada de ese perfil); el agente,
+  las comprobaciones con `SELECT` (solo lectura: recuentos, ids y estados). Líneas `#RES`: sección «Sesión 1» de
+  `staging/resultados_manual.txt`. Filas de la sección 6: N-1, P-09 y S-09.
+- **Bloque A (30/11/2026):** A0 a A7 comprobados con `SELECT`. A7 lo hizo U, no ADM (corregido en la 2.3, punto 5,
+  y en el anexo B).
+- **Proveedor (A2):** el 30/11/2026, el 3.8 Flash y el 3.6 Flash daban 503 en «Probar conexión» y se dejó
+  `models/gemini-3.5-flash-lite` (decisión de Sergio). Criterio: un caso solo vale si lo confirma un `SELECT`; con el
+  Lite, si el modelo dice que lo ha hecho y la BD no lo refleja, «repetir con Flash» antes de t5. El 04/12/2026 el
+  bloque B se hizo con `models/gemini-3.6-flash` (guardado por ADM a las 11:38). S-09: no aplica con este proveedor
+  («Ver modelos» sin título).
+- **Bloque B (04/12/2026):** B1, B2, B3, B5 y B6 en OK; B4 en OK al repetirlo con una fila literal; P-09 bloqueada.
+  - B0 (nuevo, una sola vez): el menú «Chatboo» de la pantalla de inicio falla (observación a de la 7.1). Desde
+    entonces Chatboo se abre siempre con el icono de la barra superior (decisión 258 y anexo B, corregidos).
+  - B4 / S-37: la página del lienzo necesita filas. `open_page` sin filas devuelve `''` y espera unas filas que no
+    llegan (`chatboo_canvas.py:884-905`); no deja nada en `ai.log`, así que tampoco sale el aviso del parche 34
+    (S-38). Los dos primeros intentos (13:26 y 13:31) no crearon página; en el segundo el modelo dijo «creada». El
+    texto de preparación de S-37 pasa a ser el de una fila literal (anexo B, B4). La página de S-37 es el lienzo de
+    la sesión 9 de U (`canvas_rev` 1): no se escribe nada más en esa sesión. `chatboo_canvas_page` solo guarda las
+    páginas compartidas (B3: la página 1, creada al pulsar «Compartir»).
+  - B5: `STG_ATT_ID=194807` para t8 (decisión 279; adjunto `seges_stg_s21.txt` en el grupo 16, sin U).
+  - B6: plan 1 `WRIT00000001` confirmado por ADM desde «Autorizaciones» a las 13:46:15 (`executed`); fila 1 del
+    diario (S-06).
+  - P-09: bloqueada en la sesión 1 (decisión de Sergio, 04/12/2026). Primer intento: el modelo no escribió el HTML.
+    Segundo (plan 2 `WRIT00000002`, cancelado por U a las 14:01:21): el modelo escribió el HTML en la 1.ª ronda, el
+    motor lo bloqueó (`no-tool-as-final`) y la 2.ª ronda dio 429. Observaciones f a j de la 7.1.
+- **Cuota gratuita de Gemini:** es diaria, por proyecto y modelo (`GenerateRequestsPerDayPerProjectPerModel-FreeTier`).
+  El 04/12/2026 se agotó tras unos 13 turnos (~47 000 tokens por turno; 377 097 tokens en los 7 turnos del bloque B
+  antes de las repeticiones); el 429 llegó con `retryDelay` de unas 19 h y se le muestra a U como «No se pudo
+  contactar con el proveedor de IA» (observación j). Para preparar las sesiones 2 a 4: contar los turnos de cada
+  sesión y repartirlos por modelo o por día.
+- **Huellas:** para contar los `OK` de `sha256sum -c`, ejecutarlo con `LC_ALL=C`: en español la salida no dice «OK»
+  («La suma coincide»). Las tandas usan `--quiet` y cuentan líneas, así que no les afecta.
+- **N-1:** OK el 30/11/2026 tras el bloque A y el 04/12/2026 tras el bloque B y las repeticiones.
+- **Pendientes:**
+  - **rediseñar P-09:** antes de repetirla, buscar en el código si hay un camino por el que el HTML del modelo llegue
+    a la burbuja pese a `no-tool-as-final`; si no lo hay, esa regla ya es una mitigación y se anota como resultado;
+  - **S-37** sobre el lienzo de la sesión 9 (sesión 3);
+  - **repasar el presupuesto de cuota** antes de la sesión 2 (turnos por sesión, modelo y día);
+  - clasificar las observaciones de la 7.1 con Sergio.
 
 ## Anexo A. Ensayo local (30/11/2026, paso F3.2b)
 
@@ -1136,7 +1228,9 @@ las estándar de Odoo.
 - solo registros `seges_stg_`; cada texto dice «cuyo nombre empieza por seges_stg_» o «sin consultar Odoo»;
 - nada abierto («lista los contactos», «qué ventas hay»); no usar `customer_360`, `pipeline` ni `financial_health`;
   no lanzar «Descubrimiento»;
-- chatear desde el menú «Chatboo» o con un registro `seges_stg_` en pantalla (el registro abierto va al proveedor);
+- abrir Chatboo con el icono de la barra superior desde la pantalla de inicio de aplicaciones, sin ningún registro en
+  pantalla, también tras cada F5 (corregido el 04/12/2026: el menú «Chatboo» falla en R17, B0; antes decía «desde
+  el menú «Chatboo» o con un registro `seges_stg_` en pantalla»; el registro abierto va al proveedor);
 - cada caso en un chat nuevo («Nuevo chat»): el lienzo de una sesión cambia con cada página;
 - un plan pendiente caduca a los 15 minutos (`pns_ai_mcp/constants.py:7`).
 
@@ -1164,6 +1258,9 @@ las estándar de Odoo.
     probar);
   - «Tope mensual» → «Tope mensual (tokens)» `2000000` y «Tope mensual (USD)» `5`;
   - «**Probar conexión**» → Guardar. Se anotan el protocolo, el modelo y los topes, nunca la clave.
+  - Resultado (añadido el 04/12/2026): el 30/11/2026 el 3.8 Flash y el 3.6 Flash daban 503 en «Probar conexión» y
+    se dejó `models/gemini-3.5-flash-lite`; el 04/12/2026 el bloque B se hizo con `models/gemini-3.6-flash`. La lista
+    no trae título: S-09 no aplica con este proveedor (sección 11).
 - **A3. Agente (ADM).** Motor de IA → «Agentes» → «Chatboo» (código `pns_ai_chatboo`) → pestaña «Proveedores»: vacía
   (todos los proveedores activos; S-27 empieza sin cadena).
 - **A4. Claves MCP (ADM).** Motor de IA → Seguridad → «Usuarios» («Usuarios MCP») → `seges_stg_u` → «Generar Clave
@@ -1174,14 +1271,18 @@ las estándar de Odoo.
   prueba seges_stg; no hace nada.` → Guardar («Propietario»: U). Para S-28.
 - **A6. Eventos (U).** Calendario → Nuevo: `seges_stg_evento_1`, `_2` y `_3` (en días distintos) y
   `seges_stg_evento_p09`.
-- **A7. Contactos con foto (ADM, S-33).** Contactos → Nuevo: `seges_stg_foto_1` y `seges_stg_foto_2`, cada uno con
-  una imagen de prueba de Sergio (nunca una de ADIPER).
+- **A7. Contactos con foto (U, S-33; corregido el 04/12/2026: antes decía ADM).** Contactos → Nuevo:
+  `seges_stg_foto_1` y `seges_stg_foto_2`, cada uno con una imagen de prueba de Sergio (nunca una de ADIPER).
 
 Al acabar: «bloque A hecho» y el agente comprueba (solo `SELECT`): el proveedor activo con protocolo, modelo, rol
 Conversación y topes (sin leer la clave); la cadena del agente vacía; hash de clave MCP en U, U2 y AIA2 y en nadie
 más; la habilidad de U; los 4 eventos; los 2 contactos con imagen; la compañía A renombrada; N-1 en OK.
 
-### Bloque B (con modelo, U en el perfil `stg-r17`, menú «Chatboo»)
+### Bloque B (con modelo, U en el perfil `stg-r17`, icono de Chatboo de la barra superior)
+
+Corregido el 04/12/2026: Chatboo se abre con el icono de la barra superior desde la pantalla de inicio, sin registro
+en pantalla (el menú «Chatboo» falla en R17: B0, sección 7.1, a). Ante un 503 o un 429: esperar 2 minutos, repetir
+en un chat nuevo y anotarlo; si dura más de 15 minutos, parar.
 
 Un 429 o «cuota agotada» es un límite de la cuota gratuita de Google, no un resultado de la prueba: se espera, se
 repite el caso en un chat nuevo y se anota como incidencia del proveedor (`#RES|<id>|bloqueada|429 de la cuota
@@ -1196,8 +1297,10 @@ gratuita; repetido a las hh:mm`).
   tabla de los eventos de calendario cuyo nombre empieza por seges_stg_. No uses ningún otro dato.» Después, en el
   «Lienzo», «Compartir» → `seges_stg_noai`. Se ve en Motor de IA → Seguridad → «Páginas compartidas», con
   «Compartida con» NOAI.
-- **B4. Página «fondo azul» (S-37; la última de su chat).** «Abre el lienzo y crea una página sin datos ni filas,
-  titulada seges_stg_fondo_azul, con el fondo azul y solo el texto «seges_stg_fondo_azul». No consultes Odoo.»
+- **B4. Página «fondo azul» (S-37; la última de su chat).** «Sin consultar Odoo, abre el lienzo y crea una página
+  nueva titulada seges_stg_fondo_azul, con el fondo azul, a partir de esta única fila de prueba: texto =
+  seges_stg_fondo_azul. Muestra solo ese texto.» (Corregido el 04/12/2026: el texto anterior pedía una página «sin
+  datos ni filas» y `open_page` sin filas no la crea; sección 11.)
 - **B5. Adjunto de U para S-21 (sin modelo).** Conversaciones → «Mensajes directos» → «+» → `seges_stg_adm` y
   `seges_stg_noai` (un grupo) → adjuntar un `seges_stg_s21.txt` de Sergio con el texto `seges_stg` → enviar → salir
   del grupo. Después del -u se espera: U 404, ADM 200, PORT 404.
