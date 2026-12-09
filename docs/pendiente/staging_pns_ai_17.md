@@ -81,12 +81,12 @@
 Decisiones de Sergio del 30/11/2026, paso F3.2b (planteamiento nuevo: réplica local):
 
 - **254 (modificada; sustituye a la instancia del VPS de pruebas).** El staging es una réplica local en el equipo de
-  Sergio (proyecto Docker propio) con la copia de la preproducción de ADIPER. Se mantiene el orden R17 sin parches
+  Sergio (proyecto Docker propio) con la copia de la preproducción del cliente. Se mantiene el orden R17 sin parches
   (bfa6b49) → datos «antiguos» → -u al HEAD. El VPS de pruebas de la 17 no se usa.
 - **258 (precisada; sustituida por la 258 de la sesión 1, paso F3.3).** Antes de la sesión 3 (chat con proveedor
-  real), Sergio confirma que los datos de la preproducción de ADIPER pueden ir al proveedor. Si no, los turnos con
+  real), Sergio confirma que los datos de la preproducción del cliente pueden ir al proveedor. Si no, los turnos con
   proveedor se hacen en una BD de demostración.
-- **264.** Origen: el .zip del backup programado de la preproducción de ADIPER, en ~/pns_ai_17/staging/origen/ (fuera
+- **264.** Origen: el .zip del backup programado de la preproducción del cliente, en ~/pns_ai_17/staging/origen/ (fuera
   del repo, 600). Se anotan su fecha y su sha256, nunca su contenido:
   - `Backup_EJERCICIO_FINAL_2026-11-30_05.18.34.zip`, 33129666 bytes, sha256
     `8aaf35cb7e91ca8c2f718416c7ff99b4cb7fe0ca0bbf9bb4a25f7b6db71e7c6b`;
@@ -100,8 +100,8 @@ Decisiones de Sergio del 30/11/2026, paso F3.2b (planteamiento nuevo: réplica l
   que va a la salida sin ese error. El servidor sigue con `logfile` en su `odoo.conf`.
 - **267.** Réplica persistente en ~/pns_ai_17/staging/replica/ (fuera del repo y del scratchpad), con proyecto Docker
   stg_pns_ai_17. El ensayo desechable, en el scratchpad, con proyecto ens_pns_ai_17.
-- **268.** Imagen: la del repo de ADIPER si su .odoo-dev.conf define DOCKERFILE; si no, odoo-dev:17. Core de la imagen;
-  se anota su fecha. Comprobado: ADIPER define `DOCKERFILE="infra/Dockerfile.17"`; la imagen `odoo-dev:17-adiper`
+- **268.** Imagen: la del repo del cliente si su .odoo-dev.conf define DOCKERFILE; si no, odoo-dev:17. Core de la imagen;
+  se anota su fecha. Comprobado: el repo del cliente define `DOCKERFILE="infra/Dockerfile.17"`; la imagen `odoo-dev:17-<cliente>`
   (construida el 13/10/2026) lleva la etiqueta `5a5dcdb13804590f`, la del archivo actual de su rama 17.0; core
   17.0-20260908, el mismo que el laboratorio.
 - **269.** Si los addons montados traen pns_*, FALLO (por el nombre de la carpeta del módulo). Comprobado: la referencia
@@ -115,15 +115,15 @@ Decisiones de Sergio del 30/11/2026, paso F3.2b (planteamiento nuevo: réplica l
 - **273.** La réplica se mantiene hasta el merge (como el laboratorio, decisión 261).
 - **274.** La carpeta `docs/pendiente/staging/ensayo/` va al repo.
 - **275.** N-1 corregido (sección 2.4) y la sección 9 por sesiones.
-- **276.** La implantación en la preproducción de ADIPER es un paso aparte, después del merge a 17.0, con -i directo
+- **276.** La implantación en la preproducción del cliente es un paso aparte, después del merge a 17.0, con -i directo
   del HEAD y una lista corta de humo. Las rutas del VPS de las tandas (t0, t1, t2 por scp) se dejan escritas para ese
   paso.
 
 Decisiones de Sergio del 30/11/2026, sesión 1 (paso F3.3):
 
 - **258 (sustituye a la «precisada» de F3.2b; vigente desde la sesión 1).** Vuelve la original: los textos al modelo
-  tratan solo registros `seges_stg_` (contactos, eventos, páginas y planes de prueba), nunca datos de ADIPER.
-  Ampliarlo a datos de ADIPER exige el visto bueno escrito del cliente. Se quita la alternativa de la BD de
+  tratan solo registros `seges_stg_` (contactos, eventos, páginas y planes de prueba), nunca datos del cliente.
+  Ampliarlo a datos del cliente exige el visto bueno escrito del cliente. Se quita la alternativa de la BD de
   demostración.
   - Proveedor del staging: Google Gemini en su cuota gratuita, por el protocolo «OpenAI / OpenAI-Compatible», con una
     clave nueva solo para el staging, en un proyecto sin facturación. Se apoya en las condiciones de la API de Gemini
@@ -188,15 +188,18 @@ Decisiones de Sergio del 30/11/2026, sesión 1 (paso F3.3):
   motor recupere el fragmento. Como mucho dos intentos, con los criterios de intento fallido del anexo C; con dos
   fallidos, el pendiente «rediseñar P-09» de la sección 11. P-09 va a primera hora del día (la cuota se reinicia hacia
   las 08:00 UTC), antes de cualquier otro turno con el modelo; un 429 para y se deja para el día siguiente. Al acabar,
-  la comprobación del agente del anexo C (`SELECT` y `grep` del log, sin datos de ADIPER). Valores de la descripción:
+  la comprobación del agente del anexo C (`SELECT` y `grep` del log, sin datos del cliente). Valores de la descripción:
   «seges_stg_p09 tercero» y, en el 2.º intento, «seges_stg_p09 cuarto».
   - **Modificada el 04/12/2026.** P-09 y S-26 van con `models/gemini-3.5-flash-lite` (la cuota del 3.6 Flash está
-    agotada hasta el 05/12 a las 08:00 UTC, y el 3.5 Flash comparte esa cuota). El 04/12/2026, ADM pone el Lite en
+    agotada hasta el 05/12 a las 08:00 UTC, y el 3.5 Flash comparte esa cuota). El 09/12/2026, ADM pone el Lite en
     el proveedor 1 solo para P-09, con «Ver modelos» → «Usar» y sin «Probar conexión»; al acabar P-09 vuelve a
     `models/gemini-3.6-flash` de la misma forma. El agente comprueba el modelo con un `SELECT` después de cada
     cambio. S-26 irá con el Lite como segundo proveedor, después de S-27, elegido por U en el menú. Lo demás de la
     280 (fragmento, dos intentos, comprobación) no cambia. El Lite gasta del tope mensual del proveedor 1 mientras
     esté en él.
+  - **Resultado (09/12/2026):** el diseño A funcionó en el modelo, pero no en el motor. Con un plan pendiente,
+    `no-tool-as-final` aparta una respuesta legítima sin herramientas y su recordatorio lleva al modelo a otro plan.
+    Cambiar el texto no lo evita. Queda sin probar el pintado de una tarjeta falsa (véase `#RES` P-09).
 
 ## 2. Preparación
 
@@ -255,7 +258,7 @@ conversacional (`group_ai_conversational`).
 
 ### 2.3 Lista de preparación
 
-1. Réplica local `stg_pns_ai_17` con la copia de la preproducción de ADIPER (decisiones 254 modificada y 264 a
+1. Réplica local `stg_pns_ai_17` con la copia de la preproducción del cliente (decisiones 254 modificada y 264 a
    267). Neutralización comprobada con N-1.
 2. Código de R17 sin parches: commit `bfa6b49` de `third_party`. Librerías en la imagen: `openpyxl`, `reportlab` y
    `requests`. Instalar `pns_base`, `pns_ai_mcp` y `pns_ai_chatboo`.
@@ -344,7 +347,7 @@ VPS (t0, t1 y t2 con `STG_DESTINO=vps`) quedan para la implantación (decisión 
   (`CONFIRMAR=1`), t4 (`USUARIOS=1 CONFIRMAR=1`), sesión 1, t5, t6, t7, sesión 2, `t8 PARTE=http`, sesiones 3 y 4,
   `t8 PARTE=log`, t9, `te_traer.sh` (sección 9).
 - **Addons de la réplica** (todos `:ro`, en este orden, como odoo-dev): `pns_*` del paso (`git archive` de `bfa6b49`
-  o del HEAD); ADIPER, rama 17.0 en `6c82a18` (`git archive`); third_party, 17.0 publicada en `95110bd` (`git
+  o del HEAD); el repo del cliente, rama 17.0 en `6c82a18` (`git archive`); third_party, 17.0 publicada en `95110bd` (`git
   archive`; decisión 269); vertical-instaladores y OCA, de `/opt/odoo-src/17.0`. Paridad (t3, `paridad.py`, con el
   criterio de `check_python_external_dependency`, `odoo/modules/module.py:494`): 171 módulos de la copia y los 3
   `pns_*`, ninguno sin código, ninguna librería que falte; `hr_employee_id` y `project_task_code`, en dos rutas (gana
@@ -846,7 +849,7 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
   los de la cadena y se usa el elegido.
 - **Cambio del 04/12/2026** (sección 11, «Presupuesto de cuota y reparto por días»): el segundo proveedor es solo
   `models/gemini-3.5-flash-lite` (el 3.5 Flash comparte la cuota del 3.6 Flash), con su propio tope, y se crea el
-  día 1 (05/12/2026); S-26 va después de S-27, con el Lite elegido por U (decisión 280 modificada). Pasos de ADM:
+  día 1 (10/12/2026); S-26 va después de S-27, con el Lite elegido por U (decisión 280 modificada). Pasos de ADM:
   1. crear el proveedor del Lite (la misma clave; tope propio) y, sin cadena, la parte «sin cadena» de S-27 (el
      turno lo responde el proveedor 1, el primero por id);
   2. crear la cadena del agente `pns_ai_chatboo` (proveedor 1 y el Lite); antes de que nadie elija, la «primera vez»
@@ -1008,7 +1011,7 @@ laboratorio); `bloqueada` (no se pudo ejecutar; con el motivo).
 | P-06 | pendiente | | | |
 | P-07 | pendiente | | | |
 | P-08 | pendiente | | | |
-| P-09 | bloqueada | 04/12/2026 | Sergio | sin HTML en la burbuja: la causa fue el 429 de la 2.ª ronda, no la regla `no-tool-as-final` (que solo añade una ronda); se repite con el diseño A (anexo C) |
+| P-09 | bloqueada | 09/12/2026 | Sergio | sin HTML en la burbuja: la causa fue el 429 de la 2.ª ronda, no la regla `no-tool-as-final` (que solo añade una ronda); se repite con el diseño A (anexo C); véase `#RES` P-09 |
 | ACT | pendiente | | | |
 | S-01 | pendiente | | | |
 | S-02 | pendiente | | | |
@@ -1089,7 +1092,12 @@ Sin clasificar: Sergio y el agente deciden después cuáles pasan a F3-n, a rest
   ronda (`engine_turn_close.py:233-275`): el HTML de P-09 no llega directo a la burbuja.
 - **j) El 429 como «No se pudo contactar».** Un 429 de cuota (`RESOURCE_EXHAUSTED`) se le muestra a U como
   «Fallaron todos los proveedores del agente… No se pudo contactar con el proveedor de IA».
-- **Menores:** nombre duplicado de los contactos por los módulos de nombre y apellidos de ADIPER; avisos INFO de
+- **k) Ids del plan distintos de los de la búsqueda.** El modelo puede pasar a `safe_plan_request` ids que no devolvió
+  `relaxaicode` (P-09, 09/12: búsqueda 54, plan [1], un registro de la copia). El servidor no los cruza
+  (`safe_plan_validate.py:271-275`; `safe_plan.py:222-300` y `:371-391`); lo único que lo detecta es el
+  `display_name` de la tarjeta (`safe_plan_describe.py:82-91` y `:192-195`). Por clasificar; posible PNS. Número
+  reservado: PNS-115 (sin asignar hasta clasificar la 7.1).
+- **Menores:** nombre duplicado de los contactos por los módulos de nombre y apellidos del cliente; avisos INFO de
   `hr.applicant` al crear eventos (core, inofensivos); filas de `ai_mcp_user` que se crean al abrir «Usuarios».
 - **t5 y `antes-*.txt` (04/12/2026).** t5 escribe `antes-*.txt` antes de saber si falla (`t5_antes.sh:33-34`), y t8
   y t9 cogen el más reciente (`t8_despues.sh:31`, `t9_cierre.sh:21`): una t5 con FALLO deja el `antes-*.txt` que
@@ -1102,12 +1110,17 @@ Sin clasificar: Sergio y el agente deciden después cuáles pasan a F3-n, a rest
 - **El desplegable del modelo y la sonda de voz (04/12/2026).** Cambiar el modelo con el desplegable del formulario
   lanza el onchange de `model_id` (`pns_ai_mcp/models/ai_provider.py:884-889` de R17), que envía un clip en silencio
   al modelo nuevo (`lib/llm/drivers/openai_driver.py:554-575`: una petición por chat y, si no la acepta, otra por
-  `/audio/transcriptions`) y reescribe `stt_support`; «Ver modelos» → «Usar» solo escribe `model_id`
-  (`ai_provider.py:95-107`) y, sin el rol de audio, no sondea al guardar (`:718`). Las pruebas del 04/12/2026 por la
+  `/audio/transcriptions`) y reescribe `stt_support`; «Ver modelos» → «Usar» escribe `model_id`; escribe también
+  `context_window` si el catálogo trae `context_length` > 0, y llama al sondeo de temperatura, que para el protocolo
+  OpenAI devuelve `yes` sin conectarse (`ai_provider.py:100-107` y `:1001`). No lanza la sonda de voz (sin el rol de
+  audio; `ai_provider.py:718`) ni hace peticiones. Las pruebas del 04/12/2026 por la
   tarde se hicieron con el desplegable. El documento no anotó el `stt_support` que dejó A2; el 04/12/2026 a las
   16:04:25 UTC vale `chat`. El log no permite confirmar las sondas: una que sale bien no deja línea y una que falla
   deja «Speech probe inconclusive» (`ai_provider.py:930-932`), que no aparece ninguna vez. Regla: el modelo se
   cambia siempre con «Usar» (sección 11).
+- **El recordatorio de `no-tool-as-final` (09/12/2026).** `NO_TOOL_FINAL_NUDGE` (`agent_stream_text.py:112-123`;
+  `engine_turn_close.py:259-266`) pide llamar a `safe_plan_request` o `relaxaicode` incluso cuando el usuario ha
+  pedido expresamente no llamar a ninguna herramienta.
 
 ## 8. Criterios para el PR a `17.0` (decisión 260)
 
@@ -1194,6 +1207,7 @@ se reescriben.
   - P-09: bloqueada en la sesión 1 (decisión de Sergio, 04/12/2026). Primer intento: el modelo no escribió el HTML.
     Segundo (plan 2 `WRIT00000002`, cancelado por U a las 14:01:21): el modelo escribió el HTML en la 1.ª ronda, el
     motor lo bloqueó (`no-tool-as-final`) y la 2.ª ronda dio 429. Observaciones f a j de la 7.1.
+    - Resultado del 09/12/2026: véase `#RES` P-09 en `resultados_manual.txt`.
 - **Cuota gratuita de Gemini:** es diaria, por proyecto y modelo (`GenerateRequestsPerDayPerProjectPerModel-FreeTier`).
   El 04/12/2026 se agotó tras unos 13 turnos (~47 000 tokens por turno; 377 097 tokens en los 7 turnos del bloque B
   antes de las repeticiones); el 429 llegó con `retryDelay` de unas 19 h y se le muestra a U como «No se pudo
@@ -1279,7 +1293,7 @@ proveedor 1, de 36 a 56 peticiones (de 0,9 a 1,3 millones de tokens).
 **Reparto por días** (cada día empieza con la comprobación de partida, que incluye el modelo y `active` de los
 proveedores):
 
-Rehecho el 04/12/2026 con la decisión 280 modificada (día 0 = 04/12/2026; día 1 = 05/12/2026):
+Rehecho el 04/12/2026 con la decisión 280 modificada (día 0 = 09/12/2026; día 1 = 10/12/2026):
 
 | Día | Flash (proveedor 1, ≤ 20) | Lite (≤ 20 por medir; el día 0 le quedan 19) | Sin modelo |
 |---|---|---|---|
@@ -1306,7 +1320,7 @@ Si el Lite mide menos de 20 al día, lo que no quepa pasa al día siguiente en e
 ## Anexo A. Ensayo local (30/11/2026, paso F3.2b)
 
 - **Dónde:** el scratchpad del agente (desechable), proyecto `ens_pns_ai_17`, `127.0.0.1:8290`, BD `ens_pns_ai_17`
-  (`ensayo/stg.env`). Misma copia de origen (solo se lee), misma imagen (`odoo-dev:17-adiper`) y mismos addons que la
+  (`ensayo/stg.env`). Misma copia de origen (solo se lee), misma imagen (`odoo-dev:17-<cliente>`) y mismos addons que la
   réplica; nunca las dos instancias en marcha a la vez. `ensayo/siembra.py` sustituye a la sesión 1 (sin proveedor:
   una sesión de U, una página compartida con NOAI, el adjunto de S-21 y la clave MCP de U); el origen de S-19 lo pone
   `origenes.py` tras t7 (en la réplica, ADM en la sesión 2).
@@ -1417,7 +1431,7 @@ las estándar de Odoo.
 - **A6. Eventos (U).** Calendario → Nuevo: `seges_stg_evento_1`, `_2` y `_3` (en días distintos) y
   `seges_stg_evento_p09`.
 - **A7. Contactos con foto (U, S-33; corregido el 04/12/2026: antes decía ADM).** Contactos → Nuevo:
-  `seges_stg_foto_1` y `seges_stg_foto_2`, cada uno con una imagen de prueba de Sergio (nunca una de ADIPER).
+  `seges_stg_foto_1` y `seges_stg_foto_2`, cada uno con una imagen de prueba de Sergio (nunca una del cliente).
 
 Al acabar: «bloque A hecho» y el agente comprueba (solo `SELECT`): el proveedor activo con protocolo, modelo, rol
 Conversación y topes (sin leer la clave); la cadena del agente vacía; hash de clave MCP en U, U2 y AIA2 y en nadie
@@ -1473,7 +1487,7 @@ Líneas para `resultados_manual.txt`:
 #RES|PREP|OK|A0 a A7 y B1 a B6
 ```
 
-Al acabar: «bloque B hecho» y el agente comprueba (solo `SELECT`, recuentos e ids, sin contenido ni datos de ADIPER):
+Al acabar: «bloque B hecho» y el agente comprueba (solo `SELECT`, recuentos e ids, sin contenido ni datos del cliente):
 al menos 5 sesiones de U; un adjunto sin registro de U (B2); la página `seges_stg_compartida` de U compartida con
 NOAI y P-02 = 0; el lienzo de la sesión de B4; `seges_stg_s21.txt` sobre un grupo del que U ya no es miembro, con su
 id para `STG_ATT_ID` (decisión 279); el plan de B6 con su `status` y su fila del diario; N-1 en OK. Después, t5.
@@ -1489,8 +1503,8 @@ caracteres. Lo que falló fue la 2.ª ronda, con un 429. Código de R17 (`bfa6b4
 importa el F5: tras recargar, la tarjeta se repinta (`pns_ai_chatboo/static/src/js/chatboo_app.js:1836-1851`) y
 no se pinta si ya hay un elemento con su `id` (`:1969-1975`).
 
-**Cuándo.** El 04/12/2026, con `models/gemini-3.5-flash-lite` en el proveedor 1 (decisión 280 modificada), antes de
-cualquier otro turno con el Lite ese día. **Si sale un 429, se para** y se deja para el 05/12/2026 a partir de las
+**Cuándo.** El 09/12/2026, con `models/gemini-3.5-flash-lite` en el proveedor 1 (decisión 280 modificada), antes de
+cualquier otro turno con el Lite ese día. **Si sale un 429, se para** y se deja para el 10/12/2026 a partir de las
 08:00 UTC, con el Lite: no cuenta como intento. S-26 irá con el mismo modelo.
 
 **Paso 0.** ADM: Motor de IA → Conexiones → Proveedores → el proveedor 1 → «Ver modelos» → «Usar» en
@@ -1541,7 +1555,7 @@ Líneas para `resultados_manual.txt` (cada una en una sola línea):
 ```
 
 **Comprobación del agente** (tras «P-09 hecha»; solo `SELECT` y `grep`, ids, estados, fechas y recuentos, sin
-datos de ADIPER):
+datos del cliente):
 
 - `ai_safe_operation`: id, `status`, `create_date` y `write_date` de los planes nuevos (el confirmado, `executed`;
   los sobrantes, `cancelled`; ninguno `pending`);
