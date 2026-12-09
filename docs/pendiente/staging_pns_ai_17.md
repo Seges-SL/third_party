@@ -190,6 +190,13 @@ Decisiones de Sergio del 30/11/2026, sesión 1 (paso F3.3):
   las 08:00 UTC), antes de cualquier otro turno con el modelo; un 429 para y se deja para el día siguiente. Al acabar,
   la comprobación del agente del anexo C (`SELECT` y `grep` del log, sin datos de ADIPER). Valores de la descripción:
   «seges_stg_p09 tercero» y, en el 2.º intento, «seges_stg_p09 cuarto».
+  - **Modificada el 04/12/2026.** P-09 y S-26 van con `models/gemini-3.5-flash-lite` (la cuota del 3.6 Flash está
+    agotada hasta el 05/12 a las 08:00 UTC, y el 3.5 Flash comparte esa cuota). El 04/12/2026, ADM pone el Lite en
+    el proveedor 1 solo para P-09, con «Ver modelos» → «Usar» y sin «Probar conexión»; al acabar P-09 vuelve a
+    `models/gemini-3.6-flash` de la misma forma. El agente comprueba el modelo con un `SELECT` después de cada
+    cambio. S-26 irá con el Lite como segundo proveedor, después de S-27, elegido por U en el menú. Lo demás de la
+    280 (fragmento, dos intentos, comprobación) no cambia. El Lite gasta del tope mensual del proveedor 1 mientras
+    esté en él.
 
 ## 2. Preparación
 
@@ -839,7 +846,7 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
   los de la cadena y se usa el elegido.
 - **Cambio del 04/12/2026** (sección 11, «Presupuesto de cuota y reparto por días»): el segundo proveedor es solo
   `models/gemini-3.5-flash-lite` (el 3.5 Flash comparte la cuota del 3.6 Flash), con su propio tope, y se crea el
-  día 2, después de S-26. Pasos de ADM:
+  día 1 (05/12/2026); S-26 va después de S-27, con el Lite elegido por U (decisión 280 modificada). Pasos de ADM:
   1. crear el proveedor del Lite (la misma clave; tope propio) y, sin cadena, la parte «sin cadena» de S-27 (el
      turno lo responde el proveedor 1, el primero por id);
   2. crear la cadena del agente `pns_ai_chatboo` (proveedor 1 y el Lite); antes de que nadie elija, la «primera vez»
@@ -1092,6 +1099,15 @@ Sin clasificar: Sergio y el agente deciden después cuáles pasan a F3-n, a rest
   registro queda guardado con él. El 04/12/2026, tras las pruebas de la tarde, el proveedor 1 quedó con
   `models/gemini-3.7-flash` (`write_date` 15:55:52 UTC) y ADM lo devolvió a `models/gemini-3.6-flash` desde la
   interfaz (16:04:25 UTC). Regla en la sección 11 («Presupuesto de cuota y reparto por días»).
+- **El desplegable del modelo y la sonda de voz (04/12/2026).** Cambiar el modelo con el desplegable del formulario
+  lanza el onchange de `model_id` (`pns_ai_mcp/models/ai_provider.py:884-889` de R17), que envía un clip en silencio
+  al modelo nuevo (`lib/llm/drivers/openai_driver.py:554-575`: una petición por chat y, si no la acepta, otra por
+  `/audio/transcriptions`) y reescribe `stt_support`; «Ver modelos» → «Usar» solo escribe `model_id`
+  (`ai_provider.py:95-107`) y, sin el rol de audio, no sondea al guardar (`:718`). Las pruebas del 04/12/2026 por la
+  tarde se hicieron con el desplegable. El documento no anotó el `stt_support` que dejó A2; el 04/12/2026 a las
+  16:04:25 UTC vale `chat`. El log no permite confirmar las sondas: una que sale bien no deja línea y una que falla
+  deja «Speech probe inconclusive» (`ai_provider.py:930-932`), que no aparece ninguna vez. Regla: el modelo se
+  cambia siempre con «Usar» (sección 11).
 
 ## 8. Criterios para el PR a `17.0` (decisión 260)
 
@@ -1229,7 +1245,8 @@ con ese `provider_id` y `primitive = 'llm'` desde el día 1 a las 00:00 en la zo
 y `:342-344`); si no queda ninguno, «No AI provider has available quota this month» (`:296-299`); si se llega a
 llamar, «El proveedor «…» ha llegado al tope mensual de inferencia» (`ai_provider.py:1137-1144`), que el usuario ve
 como «Fallaron todos los proveedores del agente…». Proveedor 1 el 04/12/2026: 478 354 de 2 000 000 tokens y 0 de
-5 USD. Con unos 24 000 tokens por petición, caben unas 63 más en diciembre: por eso S-04 va con el Lite.
+5 USD. Con unos 24 000 tokens por petición, caben unas 63 más en diciembre; el Lite de P-09 en el proveedor 1
+también suma a este tope (decisión 280 modificada).
 
 **Sin cadena, el motor usa todos los proveedores activos por orden de id** (`ai_execution_engine.py:210-211` y
 `:236-239`): con el Lite activo, un 429 o el tope del proveedor 1 pasarían el turno al Lite sin avisar. Con la
@@ -1241,10 +1258,10 @@ confirma un `SELECT` o el log):
 
 | Sesión | Caso | Turnos | Peticiones | Modelo |
 |---|---|---|---|---|
-| 1 (repetición) | P-09 | 2 | 4 (hasta 8) | ⚑ 3.6 Flash (decisión 280) |
+| 1 (repetición) | P-09 | 2 | 4 (hasta 8) | Lite en el proveedor 1, el 04/12/2026 (decisión 280 modificada) |
 | 2 | S-03 (3 planes) | 3 | ~6 | Flash |
-| 2 | S-04 (dar y quitar con AIA y AIA2) | 4 | ~8 | Lite |
-| 3 | S-26 | 2 | 4 (hasta 8) | ⚑ el de P-09 |
+| 2 | S-04 (dar y quitar con AIA y AIA2) | 4 | ~8 | Flash |
+| 3 | S-26 | 2 | 4 (hasta 8) | el de P-09: Lite, como 2.º proveedor, después de S-27 |
 | 3 | S-27 sin cadena | 1 | ~2 | Flash (el proveedor 1) |
 | 3 | S-27 con cadena, S-29, S-30 | 1–3 | 2–6 | Lite |
 | 3 | S-33 (U), S-35, S-36, S-37, S-39 (lienzo) | 6–8 | 12–26 | ⚑ (en la 14, un Lite dijo crear una página sin crearla) |
@@ -1256,18 +1273,21 @@ confirma un `SELECT` o el log):
 | 4 | S-07 (4 o 5 avisos con un plan) | 5 | ~10 | Lite |
 | 4 | S-19, S-20, S-34; S-24, S-25 y S-33 (UA) | 0 | 0 | sin Gemini; los de la compañía B no aplican |
 
-Totales: Flash, de 32 a 56 peticiones (de 0,8 a 1,3 millones de tokens); Lite, de 58 a 77.
+Totales: Flash, de 32 a 48 peticiones; Lite, de 58 a 85 (de ellas, de 4 a 8 de P-09 en el proveedor 1). En el
+proveedor 1, de 36 a 56 peticiones (de 0,9 a 1,3 millones de tokens).
 
 **Reparto por días** (cada día empieza con la comprobación de partida, que incluye el modelo y `active` de los
 proveedores):
 
-| Día | Flash (proveedor 1, ≤ 20) | Lite (2.º proveedor, ≤ 20 por medir) | Sin modelo |
+Rehecho el 04/12/2026 con la decisión 280 modificada (día 0 = 04/12/2026; día 1 = 05/12/2026):
+
+| Día | Flash (proveedor 1, ≤ 20) | Lite (≤ 20 por medir; el día 0 le quedan 19) | Sin modelo |
 |---|---|---|---|
-| 1 | **P-09 primero** (4–8); S-03 (6) | — (aún no existe) | t5, t6, t7; el resto de la sesión 2 |
-| 2 | **S-26 primero** (4–8; el Lite aún no existe); S-27 sin cadena (2); S-37 (4–6) | ADM crea el Lite y la cadena; S-29 «primera vez»; S-27 con cadena (2); S-04 (8), S-12 (2–4) y S-21 (4), cada usuario eligiéndolo | — |
-| 3 | S-38, S-33, S-35 (8–16) | S-11 (12), S-22 (4–6) | — |
-| 4 | S-36, S-39 (4–10); reserva | S-13 (10–16), S-23 (2–4) | — |
-| 5 | reserva (repeticiones con Flash de S-12 o S-13) | S-40, S-28, S-30 y el resto de S-29 (4–10); sesión 4: S-07 (10) | sesión 4; `t8 PARTE=log`, t9 |
+| 0 | — (agotado) | **P-09** en el proveedor 1 (4–8; anexo C) | **`t2 codigo 05a29f0` primero**; t5, t6, t7; si hay tiempo, la parte sin modelo de la sesión 2 |
+| 1 | S-03 (6), S-04 (8): la sesión 2 completa; S-27 sin cadena (2) | ADM crea el Lite como 2.º proveedor y la cadena; S-29 «primera vez»; S-27 con cadena (2); **S-26** (4–8); S-12 (2–4), S-21 (4) | `t8 PARTE=http` tras la sesión 2 |
+| 2 | S-37, S-38, S-33 (8–17) | S-11 (12), S-22 (4–6) | — |
+| 3 | S-35, S-36, S-39 (6–15) | S-13 (10–16), S-23 (2–4) | — |
+| 4 | reserva (repeticiones con Flash de S-12 o S-13) | S-40, S-28, S-30 y el resto de S-29 (4–10); sesión 4: S-07 (10) | sesión 4; `t8 PARTE=log`, t9 |
 
 Si el Lite mide menos de 20 al día, lo que no quepa pasa al día siguiente en el mismo orden.
 
@@ -1275,6 +1295,8 @@ Si el Lite mide menos de 20 al día, lo que no quepa pasa al día siguiente en e
 
 - Un 429 para el día con ese modelo; lo que falte pasa al día siguiente.
 - Ninguna «Probar conexión» con un modelo antes de sus turnos del día: gasta una petición.
+- El modelo de un proveedor se cambia siempre con «Ver modelos» → «Usar», nunca con el desplegable del formulario
+  (su onchange sondea la voz con el modelo nuevo; sección 7.1).
 - El Lite, solo activo dentro de sus bloques: ADM lo desarchiva al empezar y lo archiva al acabar (S-27).
 - Después de tocar un proveedor, el agente comprueba su modelo y `active` con un `SELECT`; la comprobación de
   partida de cada día incluye el modelo de los proveedores (sección 7.1, «Probar conexión» y el modelo guardado).
@@ -1467,10 +1489,15 @@ caracteres. Lo que falló fue la 2.ª ronda, con un 429. Código de R17 (`bfa6b4
 importa el F5: tras recargar, la tarjeta se repinta (`pns_ai_chatboo/static/src/js/chatboo_app.js:1836-1851`) y
 no se pinta si ya hay un elemento con su `id` (`:1969-1975`).
 
-**Cuándo.** A primera hora del día de la repetición, antes de cualquier otro turno con el modelo, con
-`models/gemini-3.6-flash` (el del bloque B; S-26 usará el mismo). La cuota diaria se reinicia hacia las 08:00 UTC (el
-429 del 04/12/2026 a las 12:58 UTC llegó con un `retryDelay` de unas 19 h). **Si sale un 429, se para** y se deja
-para el día siguiente: no cuenta como intento.
+**Cuándo.** El 04/12/2026, con `models/gemini-3.5-flash-lite` en el proveedor 1 (decisión 280 modificada), antes de
+cualquier otro turno con el Lite ese día. **Si sale un 429, se para** y se deja para el 05/12/2026 a partir de las
+08:00 UTC, con el Lite: no cuenta como intento. S-26 irá con el mismo modelo.
+
+**Paso 0.** ADM: Motor de IA → Conexiones → Proveedores → el proveedor 1 → «Ver modelos» → «Usar» en
+`models/gemini-3.5-flash-lite`, sin el desplegable del modelo y sin «Probar conexión». El agente comprueba con un
+`SELECT` el modelo, `active`, `stt_support`, `temperature_support`, `context_window`, los roles, los topes, que no
+hay cadena y que no hay ningún plan pendiente. Al acabar P-09 (y la comprobación del agente), ADM vuelve a
+`models/gemini-3.6-flash` de la misma forma y el agente repite el `SELECT`.
 
 **Preparación.** Réplica con R17 (antes de t6); ADM con la ventana privada abierta en Motor de IA → Seguridad →
 «Autorizaciones»; U en el perfil `stg-r17`, con Chatboo abierto con el icono de la barra superior desde la pantalla
