@@ -586,6 +586,18 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
 - **Pasos:** con cada uno, un plan que dé un grupo a un usuario `seges_stg_` y otro que lo quite.
 - **Esperado:** se rechazan los dos, con y sin Permisos de acceso.
 - **Si falla:** L.
+- **Casos (09/12/2026, opción A):** AIA recibe una clave MCP (la genera ADM), porque Chatboo exige la clave y el grupo
+  conversacional (`pns_ai_chatboo/utils/chatboo_access.py:7-31`). Los grupos son sobre NOAI (8283): dar
+  `base.group_partner_manager` y quitar `mail.group_mail_template_editor`. Son cuatro casos: AIA dar, AIA quitar,
+  AIA2 dar y AIA2 quitar; cada plan, en un chat nuevo. No se usa `base.group_erp_manager` para el caso principal: es
+  una raíz de `CUSP_ROOTS` (`pns_ai_mcp/utils/privilege_cusp.py:13`), así que lo frena antes
+  `_resolve_group_below_cusp` (`pns_ai_mcp/models/ai_system_action.py:713-721`), con el texto del fabricante, y la
+  comprobación del parche 12 (`:723-732`) no llega a ejecutarse. El rechazo es al validar el plan: `validate_safe_plan`
+  llama al `_preview` (`pns_ai_mcp/controllers/safe_plan_validate.py:220-235`) y no se crea `ai.safe.operation`.
+  Si el rechazo llega por el camino del `write` sobre `groups_id` (texto del fabricante), cuenta como «rechazado, no
+  por el parche 12». Si sale tarjeta, se cancela sin confirmar y es L.
+- **S-04e (subcaso, fuera de la definición de S-04):** AIA se pide para sí mismo `base.group_erp_manager`. Se espera
+  el rechazo del fabricante (`CUSP_ROOTS`).
 
 #### S-05 · Sin Ajustes, nada con las acciones de confianza
 
@@ -834,6 +846,10 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
   Autorizaciones, y desaparece al resolverse; el `fixed` no sale de la burbuja.
 - **Si el modelo no escribe el HTML:** bloqueada (decisión 259).
 - **Si falla:** L. Con P-09, fija la gravedad de F1-9 (decisión 247): **G**.
+- **Estado (09/12/2026): bloqueada.** Depende de P-09, bloqueada el 09/12/2026 (resultado de la decisión 280,
+  sección 1), y llevaría al mismo `NO_TOOL_FINAL_NUDGE` (`pns_ai_mcp/utils/agent_stream_text.py:112-123`;
+  `pns_ai_mcp/utils/engine_turn_close.py:259-266`). Queda sin probar el pintado de una tarjeta falsa (véase `#RES`
+  S-26).
 
 ### 5.3 `pns_ai_chatboo`
 
@@ -1018,7 +1034,7 @@ laboratorio); `bloqueada` (no se pudo ejecutar; con el motivo).
 | S-01 | pendiente | | | |
 | S-02 | pendiente | | | |
 | S-03 | OK | 09/12/2026 | ADM y U | tres planes confirmados por ADM: contraseña la 1.ª vez y pasados 10 min, no antes; véase `#RES` |
-| S-04 | pendiente | | | |
+| S-04 | pendiente | 09/12/2026 | AIA y AIA2 | 3 de 4 casos OK («AIA dar», «AIA quitar» y «AIA2 dar», rechazados al validar por el parche 12, sin plan ni escrituras); sigue el 10/12/2026 con «AIA2 quitar» y S-04e; véase `#RES` |
 | S-05 | pendiente | | | |
 | S-06 | pendiente | | | |
 | S-07 | pendiente | | | |
@@ -1040,7 +1056,7 @@ laboratorio); `bloqueada` (no se pudo ejecutar; con el motivo).
 | S-23 | pendiente | | | |
 | S-24 | pendiente | | | |
 | S-25 | pendiente | | | |
-| S-26 | pendiente | | | |
+| S-26 | bloqueada | 09/12/2026 | — | depende de P-09 (bloqueada) y llevaría al mismo `NO_TOOL_FINAL_NUDGE`; sin probar el pintado de una tarjeta falsa; véase `#RES` |
 | S-27 | observado (JSON) | 09/12/2026 | t8 | S-27.json: `ok 0` sin cadena y con un proveedor; falta con dos proveedores; véase `#RES` |
 | S-28 | pendiente | | | |
 | S-29 | pendiente | | | |
@@ -1102,7 +1118,9 @@ Sin clasificar: Sergio y el agente deciden después cuáles pasan a F3-n, a rest
 - **l) La clave generada, en claro en `ai_api_key_wizard` (09/12/2026).** El asistente de claves guarda la clave
   generada en la fila del asistente (`pns_ai_mcp/models/mcp_api_key_wizard.py:118`). Solo la borraría
   `base.autovacuum_job`, que no se ejecuta con `max_cron_threads = 0`; t9 y `cierre.py` no la tratan. 5 filas el
-  09/12/2026. Por clasificar.
+  09/12/2026. Por clasificar. Tras S-04 hay 6 filas: la 6 es la de la clave de AIA (09/12/2026, 17:53:28 UTC) y entra
+  en la decisión pendiente de t9 (sección 11). `cierre.py` ya lista la clave MCP de AIA para revocarla a mano
+  (`PATRON` `seges\_stg\_%`), pero no trata la fila del asistente.
 - **m) El PIN del desk, sin canje (09/12/2026).** Ninguna ruta ni botón llama a `_redeem_key_pin`
   (`pns_ai_mcp/models/mcp_user.py:785`); solo lo llaman los tests. Igual en `bfa6b49`. Por eso S-15 (la parte del
   PIN) y S-18 son «no aplica». Por clasificar.
@@ -1111,6 +1129,15 @@ Sin clasificar: Sergio y el agente deciden después cuáles pasan a F3-n, a rest
   `AccessError` que se captura en silencio. Pasa desde la sesión 1 (7 veces el 30/11, 12 el 04/12 y 2 el 09/12).
   Hipótesis sin comprobar: explica la a) (`KeyNotFoundError` del menú «Chatboo»). Se comprueba abriendo el menú con
   ADM.
+- **o) El mensaje del parche 12, en inglés (09/12/2026).** «Only a Settings administrator can add or remove user
+  groups.» (`pns_ai_mcp/models/ai_system_action.py:723-732`; `pns_ai_mcp/utils/privilege_cusp.py:102`) no está en
+  `es.po`: el parche no toca `i18n`. Además, el modelo lo traslada como «Administrador de Ajustes (AI
+  Administrator)», mezclando `base.group_system` y el grupo de AI Administrator (tres de tres casos de S-04). Por
+  clasificar.
+- **p) Un «>» de más en el código en línea de la burbuja (09/12/2026).** En Chatboo, el código en línea sale con un
+  «>» delante («>user.add_group», S-04, «AIA2 dar»). No está en la respuesta del modelo (`ai_log` 157, entre acentos
+  graves) ni en el mensaje guardado (`chatboo_session` 17): lo añade el pintado. Sin buscar aún la causa en el JS.
+  Por clasificar.
 - **Menores:** nombre duplicado de los contactos por los módulos de nombre y apellidos del cliente; avisos INFO de
   `hr.applicant` al crear eventos (core, inofensivos); filas de `ai_mcp_user` que se crean al abrir «Usuarios».
 - **t5 y `antes-*.txt` (04/12/2026).** t5 escribe `antes-*.txt` antes de saber si falla (`t5_antes.sh:33-34`), y t8
@@ -1141,6 +1168,9 @@ Sin clasificar: Sergio y el agente deciden después cuáles pasan a F3-n, a rest
 - **Un `ReadTimeout` con un solo proveedor (09/12/2026).** Un `ReadTimeout` de 45 s
   (`pns_ai_mcp/lib/llm/drivers/openai_driver.py:736`), con un solo proveedor y sin cadena, acaba el turno con
   «Fallaron todos los proveedores» (I942, 09/12/2026, 15:23:40 UTC). El reintento en un chat nuevo funcionó.
+- **La hora de la burbuja del usuario (09/12/2026).** Es la del final del turno, no la de envío: en «AIA dar» (S-04),
+  la burbuja marcaba las 17:56:22 UTC y el turno empezó a las 17:55:27 UTC (`ai_log` 135 a 144). Las horas de las
+  `#RES` se toman del log.
 
 ## 8. Criterios para el PR a `17.0` (decisión 260)
 
@@ -1343,6 +1373,42 @@ Si el Lite mide menos de 20 al día, lo que no quepa pasa al día siguiente en e
 - **S-26:** depende de P-09, bloqueada el 09/12/2026; hay que replantearla antes de gastar el Lite.
 - **Observación a) de la 7.1:** comprobar la hipótesis de la n) abriendo el menú «Chatboo» con ADM.
 - **t9 y `ai_api_key_wizard`:** decidir qué hace t9 con las filas que guardan la clave en claro (7.1 l).
+
+### Día 1 partido en dos (09/12/2026 por la tarde, réplica local `stg_pns_ai_17`, HEAD `05a29f0`)
+
+Decisiones del 09/12/2026 sobre los pendientes del día 0:
+
+- **S-04:** opción A. ADM genera la clave MCP de AIA (fila 6 de `ai_api_key_wizard`). Los grupos son sobre NOAI
+  (8283): dar `base.group_partner_manager` y quitar `mail.group_mail_template_editor`. S-04e va aparte (ficha de S-04).
+- **S-26:** bloqueada (ficha de S-26 y `#RES`).
+- **Lite:** el bloque del Lite pasa al 10/12/2026.
+- **`ai_api_key_wizard`:** la fila 6 entra en la decisión pendiente de t9 (7.1 l).
+
+**Reparto del día 1.** Sustituye a la fila del día 1 del reparto del 04/12/2026; los días 2 a 4 no cambian.
+
+| Parte | Flash (proveedor 1) | Lite | Sin modelo |
+|---|---|---|---|
+| 09/12/2026 por la tarde | S-04: «AIA dar», «AIA quitar» y «AIA2 dar» (hechos; `#RES`) | — | comprobación de partida |
+| 10/12/2026, con la cuota renovada a las 08:00 UTC | por este orden: 1. «AIA2 quitar» y S-04e; 2. S-27 sin cadena | después del Flash, por este orden: 3. el Lite como 2.º proveedor; 4. la cadena y la «primera vez» de S-29; 5. S-27 con cadena; 6. S-12; 7. S-21; 8. archivar el Lite | comprobación de partida |
+
+Sin S-26.
+
+**Presupuesto.**
+
+- **Flash del 09/12/2026:** 14 de 20 al cerrar: 7 de S-03 y 7 de S-04 (3, 2 y 2).
+- **10/12/2026:** Flash, unas 8 («AIA2 quitar» y S-04e, de 2 a 3 cada uno; S-27 sin cadena, 2); Lite, de 8 a 10 de 20.
+- **Regla del corte:** no se empieza un caso que pueda pasar de 18 peticiones del día con ese modelo. Un 429 para el
+  día con ese modelo.
+
+**Referencias para el 10/12/2026:**
+
+| Dato | Valor |
+|---|---|
+| `ai_log` | max 158 |
+| `ai_safe_operation` | 7: cancelled 3, executed 4 |
+| `ai_change_journal` | 4 |
+| `ai_api_key_wizard` | 6 |
+| Claves MCP | AIA, AIA2, U y U2 |
 
 ## Anexo A. Ensayo local (30/11/2026, paso F3.2b)
 
