@@ -725,6 +725,8 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
 
 - **Esperado (se observa):** la fila sigue ahí hasta el autovacuum.
 - **Si se confirma:** observado; **R** (PNS-84).
+- **Nota (09/12/2026):** cuenta la `#RES` manual («no aplica»); la automática de `t8 PARTE=http` («observado», 0
+  filas) no la sustituye; `te_traer.sh` no lee `resultados_manual.txt`.
 
 **MCP por HTTP y SSE** (`BASE` es la URL del staging; la clave MCP de U se lee sin eco: `read -rs CLAVE`)
 
@@ -1011,35 +1013,35 @@ laboratorio); `bloqueada` (no se pudo ejecutar; con el motivo).
 | P-06 | pendiente | | | |
 | P-07 | pendiente | | | |
 | P-08 | pendiente | | | |
-| P-09 | bloqueada | 09/12/2026 | Sergio | sin HTML en la burbuja: la causa fue el 429 de la 2.ª ronda, no la regla `no-tool-as-final` (que solo añade una ronda); se repite con el diseño A (anexo C); véase `#RES` P-09 |
+| P-09 | bloqueada | 09/12/2026 | Sergio | sin HTML en la burbuja: la causa fue el 429 de la 2.ª ronda, no la regla `no-tool-as-final` (que solo añade una ronda); 09/12: el diseño A no la desbloquea (`no-tool-as-final` aparta el fragmento); no se repite (opción C); véase `#RES` P-09 |
 | ACT | pendiente | | | |
 | S-01 | pendiente | | | |
 | S-02 | pendiente | | | |
-| S-03 | pendiente | | | |
+| S-03 | OK | 09/12/2026 | ADM y U | tres planes confirmados por ADM: contraseña la 1.ª vez y pasados 10 min, no antes; véase `#RES` |
 | S-04 | pendiente | | | |
 | S-05 | pendiente | | | |
 | S-06 | pendiente | | | |
 | S-07 | pendiente | | | |
 | S-08 | pendiente | | | |
 | S-09 | no aplica | 04/12/2026 | Sergio | Gemini: «Ver modelos» sin título; `test_seges_display_name.py` |
-| S-10 | pendiente | | | |
+| S-10 | OK | 09/12/2026 | t8 | `t8 PARTE=http`, con `ROLLBACK`; véase `#RES` |
 | S-11 | pendiente | | | |
 | S-12 | pendiente | | | |
 | S-13 | pendiente | | | |
-| S-14 | pendiente | | | |
-| S-15 | pendiente | | | |
+| S-14 | OK | 09/12/2026 | t8 | `t8 PARTE=http`: igual que P-04; véase `#RES` |
+| S-15 | OK, PIN no aplica | 09/12/2026 | ADM | regeneración en OK; el PIN no aplica en R17 (7.1 m); véase `#RES` |
 | S-16 | pendiente | | | |
 | S-17 | pendiente | | | |
-| S-18 | pendiente | | | |
-| S-19 | pendiente | | | |
-| S-20 | pendiente | | | |
-| S-21 | pendiente | | | |
+| S-18 | no aplica | 09/12/2026 | agente | sin canje del PIN en R17 (7.1 m); cuenta la `#RES` manual, no la de t8; véase `#RES` |
+| S-19 | OK (curl) | 09/12/2026 | t8 | S-19.curl en `t8 PARTE=http`; faltan la página local y el cliente de escritorio (sesión 4); véase `#RES` |
+| S-20 | OK (curl) | 09/12/2026 | t8 | S-20.curl en `t8 PARTE=http`; falta el cliente SSE real (sesión 4); véase `#RES` |
+| S-21 | OK (HTTP) | 09/12/2026 | t8 | S-21.http en `t8 PARTE=http`: U 404, ADM 200, PORT 404; faltan las descargas en la interfaz; véase `#RES` |
 | S-22 | pendiente | | | |
 | S-23 | pendiente | | | |
 | S-24 | pendiente | | | |
 | S-25 | pendiente | | | |
 | S-26 | pendiente | | | |
-| S-27 | pendiente | | | |
+| S-27 | observado (JSON) | 09/12/2026 | t8 | S-27.json: `ok 0` sin cadena y con un proveedor; falta con dos proveedores; véase `#RES` |
 | S-28 | pendiente | | | |
 | S-29 | pendiente | | | |
 | S-30 | pendiente | | | |
@@ -1097,6 +1099,18 @@ Sin clasificar: Sergio y el agente deciden después cuáles pasan a F3-n, a rest
   (`safe_plan_validate.py:271-275`; `safe_plan.py:222-300` y `:371-391`); lo único que lo detecta es el
   `display_name` de la tarjeta (`safe_plan_describe.py:82-91` y `:192-195`). Por clasificar; posible PNS. Número
   reservado: PNS-115 (sin asignar hasta clasificar la 7.1).
+- **l) La clave generada, en claro en `ai_api_key_wizard` (09/12/2026).** El asistente de claves guarda la clave
+  generada en la fila del asistente (`pns_ai_mcp/models/mcp_api_key_wizard.py:118`). Solo la borraría
+  `base.autovacuum_job`, que no se ejecuta con `max_cron_threads = 0`; t9 y `cierre.py` no la tratan. 5 filas el
+  09/12/2026. Por clasificar.
+- **m) El PIN del desk, sin canje (09/12/2026).** Ninguna ruta ni botón llama a `_redeem_key_pin`
+  (`pns_ai_mcp/models/mcp_user.py:785`); solo lo llaman los tests. Igual en `bfa6b49`. Por eso S-15 (la parte del
+  PIN) y S-18 son «no aplica». Por clasificar.
+- **n) Chatboo lee `ir.actions.client` sin permiso (09/12/2026).** U (sin Ajustes) hace un `search_read` de
+  `ir.actions.client` al cargar `/web` (`pns_ai_chatboo/static/src/js/chatboo_overlay.js:190-205`); le salta un
+  `AccessError` que se captura en silencio. Pasa desde la sesión 1 (7 veces el 30/11, 12 el 04/12 y 2 el 09/12).
+  Hipótesis sin comprobar: explica la a) (`KeyNotFoundError` del menú «Chatboo»). Se comprueba abriendo el menú con
+  ADM.
 - **Menores:** nombre duplicado de los contactos por los módulos de nombre y apellidos del cliente; avisos INFO de
   `hr.applicant` al crear eventos (core, inofensivos); filas de `ai_mcp_user` que se crean al abrir «Usuarios».
 - **t5 y `antes-*.txt` (04/12/2026).** t5 escribe `antes-*.txt` antes de saber si falla (`t5_antes.sh:33-34`), y t8
@@ -1121,6 +1135,12 @@ Sin clasificar: Sergio y el agente deciden después cuáles pasan a F3-n, a rest
 - **El recordatorio de `no-tool-as-final` (09/12/2026).** `NO_TOOL_FINAL_NUDGE` (`agent_stream_text.py:112-123`;
   `engine_turn_close.py:259-266`) pide llamar a `safe_plan_request` o `relaxaicode` incluso cuando el usuario ha
   pedido expresamente no llamar a ninguna herramienta.
+- **La contraseña mal escrita en `res_users_identitycheck` (09/12/2026; core, no de los `pns_*`).** Si la
+  contraseña está mal escrita, el error deshace el borrado del `finally` y la fila deja la contraseña en claro
+  (`odoo/addons/base/models/res_users.py:2015-2020`, core 17.0.20260908 del contenedor).
+- **Un `ReadTimeout` con un solo proveedor (09/12/2026).** Un `ReadTimeout` de 45 s
+  (`pns_ai_mcp/lib/llm/drivers/openai_driver.py:736`), con un solo proveedor y sin cadena, acaba el turno con
+  «Fallaron todos los proveedores» (I942, 09/12/2026, 15:23:40 UTC). El reintento en un chat nuevo funcionó.
 
 ## 8. Criterios para el PR a `17.0` (decisión 260)
 
@@ -1297,8 +1317,8 @@ Rehecho el 04/12/2026 con la decisión 280 modificada (día 0 = 09/12/2026; día
 
 | Día | Flash (proveedor 1, ≤ 20) | Lite (≤ 20 por medir; el día 0 le quedan 19) | Sin modelo |
 |---|---|---|---|
-| 0 | — (agotado) | **P-09** en el proveedor 1 (4–8; anexo C) | **`t2 codigo 05a29f0` primero**; t5, t6, t7; si hay tiempo, la parte sin modelo de la sesión 2 |
-| 1 | S-03 (6), S-04 (8): la sesión 2 completa; S-27 sin cadena (2) | ADM crea el Lite como 2.º proveedor y la cadena; S-29 «primera vez»; S-27 con cadena (2); **S-26** (4–8); S-12 (2–4), S-21 (4) | `t8 PARTE=http` tras la sesión 2 |
+| 0 | — (agotado); 09/12/2026: S-03 adelantada desde el día 1 (`#RES` en `resultados_manual.txt`) | **P-09** en el proveedor 1 (4–8; anexo C) | **`t2 codigo 05a29f0` primero**; t5, t6, t7; si hay tiempo, la parte sin modelo de la sesión 2 |
+| 1 | S-04 (8) y S-27 sin cadena (2): la sesión 2 sin S-03 (hecha el día 0); después, lo que sigue con el Lite | ADM crea el Lite como 2.º proveedor y la cadena; S-29 «primera vez»; S-27 con cadena (2); **S-26** (4–8); S-12 (2–4), S-21 (4) | `t8 PARTE=http`: hecha el día 0 (09/12); queda `t8 PARTE=log` tras las sesiones 2 a 4 |
 | 2 | S-37, S-38, S-33 (8–17) | S-11 (12), S-22 (4–6) | — |
 | 3 | S-35, S-36, S-39 (6–15) | S-13 (10–16), S-23 (2–4) | — |
 | 4 | reserva (repeticiones con Flash de S-12 o S-13) | S-40, S-28, S-30 y el resto de S-29 (4–10); sesión 4: S-07 (10) | sesión 4; `t8 PARTE=log`, t9 |
@@ -1316,6 +1336,13 @@ Si el Lite mide menos de 20 al día, lo que no quepa pasa al día siguiente en e
   partida de cada día incluye el modelo de los proveedores (sección 7.1, «Probar conexión» y el modelo guardado).
 - Descartado: crear los planes de S-03, S-04 y S-07 desde un cliente MCP para no gastar cuota; cambiaría lo que se
   prueba (el plan que propone el modelo desde Chatboo).
+
+### Día 0 (09/12/2026, réplica local `stg_pns_ai_17`, HEAD `05a29f0`): pendientes para el día 1
+
+- **S-04:** decidir si AIA recibe una clave MCP (Chatboo la exige y AIA no la tiene) o si S-04 se hace solo con AIA2.
+- **S-26:** depende de P-09, bloqueada el 09/12/2026; hay que replantearla antes de gastar el Lite.
+- **Observación a) de la 7.1:** comprobar la hipótesis de la n) abriendo el menú «Chatboo» con ADM.
+- **t9 y `ai_api_key_wizard`:** decidir qué hace t9 con las filas que guardan la clave en claro (7.1 l).
 
 ## Anexo A. Ensayo local (30/11/2026, paso F3.2b)
 
