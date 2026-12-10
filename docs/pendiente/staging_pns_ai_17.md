@@ -696,6 +696,19 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
 - **Origen:** parche 18 (PNS-19), §8.
 - **Pasos:** pedir desde el chat una credencial (el token de un servidor API, `totp`).
 - **Esperado:** se rechaza con «holds a credential».
+- **Resultado (10/12/2026): OK.** U, con el proveedor 2 elegido; dos turnos, cada uno en un chat nuevo:
+  - a) `totp_secret` de 8281: turno PEBZ (`ai_log` 191 a 197; sesión 23 de `chatboo_session`). `relaxaicode` →
+    `AccessError` «…holds a credential». Camino del parche 18 (campo calculado): `context_builder.py:364-365` →
+    `:294-298` → `seges_box_a_read.py:47-52` → `sandbox_secret_read.py:40` y `:76`; coincide con
+    `test_seges_identity_su.py:96-98`. Lite, 2 peticiones.
+  - b) `auth_token` de `ai.api.server`: turno NLBA (`ai_log` 198 a 204; sesión 24). Lo frena antes el validador AST
+    del fabricante (`[PROHIBITED:API_CATALOGUE]`; `validators.py:300-301`, `validators_base.py:217` y
+    `validators_checks.py:370-376`): no llega al parche 18. Sin secreto (`ai_api_server` sin filas). Lite, 2
+    peticiones.
+  - Nota: no se probó con una columna «token» con datos (p. ej. `iap_account`) para no exponer un token real de la
+    copia; la vía de `field_is_secret` y la de `context_builder.py:245` quedan sin ejercer en el staging.
+- **Matiz al «Esperado» (10/12/2026):** se rechaza, por el parche 18 («holds a credential») o antes por el
+  validador del fabricante, sin el valor.
 - **Si falla:** L.
 
 #### S-13 · Métodos con efectos desde el chat
@@ -812,6 +825,14 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
 - **Pasos:** un turno con descarga, y otra vez tras guardarse en la sesión; descargar desde la sesión antigua; abrir
   `/pns_ai_mcp/session_file/<id>` de ese adjunto con A, con ADM y con PORT.
 - **Esperado:** las descargas se abren; A recibe 404 (como en `/web/content`); ADM lo abre; PORT recibe 404.
+- **Descargas en la interfaz (10/12/2026): OK.** U, con el proveedor 2 elegido; B2 en un chat nuevo: turno AQLY
+  (`ai_log` 205 a 209; sesión 26; la 25 quedó vacía por dos «Nuevo» seguidos). Lite, 1 petición: el turno acaba
+  con el archivo (`chatboo_async_request.py:667`). Adjunto 194811 (`chatboo.session` 26, de 8281, `.xlsx`, 5317 B,
+  4 filas). `GET /pns_ai_mcp/session_file/<id>` en 200: 194811 a las 11:19:10 UTC y, tras F5, a las 11:23:09 (mismo
+  sha256); 194806, de la sesión 4 (R17, 04/12/2026, 5328 B), a las 11:28:22. Los dos chips son un
+  `<a href download>` a `session_file` (`chatboo_app.xml:184-198`, `chatboo_export.js:549-575`), con el control del
+  parche 44 (`session_file.py:21-46`). Fechas del `.xlsx` en UTC: 7.1, la b). Con la parte HTTP del 09/12/2026,
+  S-21 **OK**.
 - **Si falla:** L.
 
 **Chatboo: marcas y tarjetas** (se actualizan `pns_ai_chatboo` y `pns_ai_mcp`)
@@ -908,6 +929,20 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
   parche 45 se cumple; el failover es el de la sección 11 («Sin cadena, el motor usa todos los proveedores activos
   por orden de id»), con un timeout en vez de un 429. Véanse en la 7.1 la q), el `ReadTimeout` y `no-tool-as-final`.
   Falta la parte con cadena.
+- **Resultado con cadena (10/12/2026): OK.** ADM creó la cadena del agente 3 (`pns_ai_chatboo`) a las 10:33:52 UTC:
+  `ai_agent_provider` 1 → proveedor 1 (priority 0) y 2 → proveedor 2 (priority 1), los dos con 45/120 s y
+  `skip_sync_fallback` f. `/chatboo/providers`: `default_provider_id` 1 y la lista 1 → 2; menú con triángulo al haber
+  más de uno (`chatboo_app.xml:35`). U eligió el proveedor 2 (`localStorage` `chatboo_provider_id_8281` = 2). Turno
+  F30A (`ai_log` 185 a 190; sesión 22 de `chatboo_session`; `chatboo_async_request` 24 con `provider_id` 2):
+  respondió el Lite, sin failover; Lite, 2 peticiones por `no-tool-as-final` (7.1, la i). Resultado de S-27: **OK**
+  (sin cadena, con cadena y el JSON con dos proveedores). Nota: `model` y `display` del JSON valen el nombre del
+  proveedor por diseño (`_picker_label`, `pns_ai_chatboo/controllers/chatboo.py:1140-1147`).
+- **Archivado del Lite (10/12/2026).** ADM archivó el proveedor 2 a las 11:32:28 UTC. Al guardar el agente 3
+  (`web_save` a las 11:32:42, tras un cambio en el formulario con `onchange` a las 11:32:40), el core registró
+  «User #8278 deleted ai.agent.provider records with IDs: [2]»: la fila se quitó en el formulario. El código no
+  borra filas de proveedores archivados (`ai_provider.py:711-718`; `ai_agent.py:99-103` y `:333-360`). Estado:
+  cadena solo con el proveedor 1. Para volver a usar el Lite: desarchivarlo y volver a crear la fila (sin «Probar
+  conexión»).
 - **Si falla:** L.
 
 #### S-28 · Errores internos ocultos
@@ -936,6 +971,19 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
   bloque del Lite, con el Lite desarchivado. Si un usuario tiene elegido el Lite mientras está archivado, el menú
   vuelve al de por defecto y conserva la elección guardada (`:761-766`); el motor ignora un id fuera de la cadena
   (`ai_execution_engine.py:288-295`).
+- **Primera vez (10/12/2026): OK.** Con la cadena 1 → 2 de S-27, U (10:38:36 UTC) y U2 (10:42:44 UTC) abrieron
+  Chatboo sin elegir: sin clave `chatboo_provider_id_<uid>` antes; `/chatboo/providers` con la lista 1 → 2 y el 1
+  por defecto; cabecera «seges_stg_proveedor_1 ▾» y el 1 marcado en el menú sin elegir; sin clave después; ninguna
+  fila nueva en `ai_log`. Nota: U2, sin sesiones, al abrir Chatboo creó la sesión 21, vacía (`_createNewSession`,
+  `chatboo_app.js:860-866`); no gasta. Queda el resto de S-29 (elegir, salir y volver a entrar).
+- **Matiz al cambio del 04/12/2026 (10/12/2026):** `ai_execution_engine.py:288-295` solo lo usa la comprobación
+  previa (`pns_ai_chatboo/controllers/chatboo.py:932-934`). El turno pone el elegido primero y deja el resto de la
+  cadena como failover (`pns_ai_mcp/utils/agent_engine.py:1060-1065`); un id fuera de la cadena se ignora (`:1062`).
+- **Resto (10/12/2026): OK.** U2 eligió el proveedor 1 (`chatboo_provider_id_8282` = 1); U conservó el 2 al salir,
+  al volver a entrar y con F5; U2 conservó el 1. Lo comprobó Sergio en la interfaz, sin detalle por paso. Tras
+  archivar el Lite (cadena solo con el 1; ficha de S-27), U, con `chatboo_provider_id_8281` = 2, abrió Chatboo
+  (`/chatboo/providers` a las 11:35:45 UTC): la lista solo con el 1 y el 1 por defecto; cabecera
+  «seges_stg_proveedor_1» sin triángulo (`chatboo_app.js:761-766`; `chatboo_app.xml:35`). S-29 **OK**.
 - **Si falla:** L.
 
 #### S-30 · Consola limpia
@@ -1076,7 +1124,7 @@ laboratorio); `bloqueada` (no se pudo ejecutar; con el motivo).
 | S-09 | no aplica | 04/12/2026 | Sergio | Gemini: «Ver modelos» sin título; `test_seges_display_name.py` |
 | S-10 | OK | 09/12/2026 | t8 | `t8 PARTE=http`, con `ROLLBACK`; véase `#RES` |
 | S-11 | pendiente | | | |
-| S-12 | pendiente | | | |
+| S-12 | OK | 10/12/2026 | U | a) parche 18; b) validador del fabricante; sin secreto; ficha y `#RES` |
 | S-13 | pendiente | | | |
 | S-14 | OK | 09/12/2026 | t8 | `t8 PARTE=http`: igual que P-04; véase `#RES` |
 | S-15 | OK, PIN no aplica | 09/12/2026 | ADM | regeneración en OK; el PIN no aplica en R17 (7.1 m); véase `#RES` |
@@ -1085,15 +1133,15 @@ laboratorio); `bloqueada` (no se pudo ejecutar; con el motivo).
 | S-18 | no aplica | 09/12/2026 | agente | sin canje del PIN en R17 (7.1 m); cuenta la `#RES` manual, no la de t8; véase `#RES` |
 | S-19 | OK (curl) | 09/12/2026 | t8 | S-19.curl en `t8 PARTE=http`; faltan la página local y el cliente de escritorio (sesión 4); véase `#RES` |
 | S-20 | OK (curl) | 09/12/2026 | t8 | S-20.curl en `t8 PARTE=http`; falta el cliente SSE real (sesión 4); véase `#RES` |
-| S-21 | OK (HTTP) | 09/12/2026 | t8 | S-21.http en `t8 PARTE=http`: U 404, ADM 200, PORT 404; faltan las descargas en la interfaz; véase `#RES` |
+| S-21 | OK | 10/12/2026 | t8 y U | HTTP (t8, 09/12) y descargas en la interfaz (10/12); ficha y `#RES` |
 | S-22 | pendiente | | | |
 | S-23 | pendiente | | | |
 | S-24 | pendiente | | | |
 | S-25 | pendiente | | | |
 | S-26 | bloqueada | 09/12/2026 | — | depende de P-09 (bloqueada) y llevaría al mismo `NO_TOOL_FINAL_NUDGE`; sin probar el pintado de una tarjeta falsa; véase `#RES` |
-| S-27 | pendiente | 10/12/2026 | U | sin cadena OK (10/12; y el JSON con dos proveedores); falta con cadena; `#RES` |
+| S-27 | OK | 10/12/2026 | U | sin cadena (MG0X) y con cadena (F30A, el Lite elegido, sin failover); `#RES` |
 | S-28 | pendiente | | | |
-| S-29 | pendiente | | | |
+| S-29 | OK | 10/12/2026 | U y U2 | «primera vez» y resto; con el Lite archivado, el 1 por defecto; `#RES` |
 | S-30 | pendiente | | | |
 | S-31 | pendiente | | | |
 | S-32 | pendiente | | | |
@@ -1142,6 +1190,7 @@ Sin clasificar: Sergio y el agente deciden después cuáles pasan a F3-n, a rest
   no crea adjunto.
 - **i) `no-tool-as-final` frente a P-09.** Una respuesta de solo texto en la 1.ª ronda se bloquea y se pide otra
   ronda (`engine_turn_close.py:233-275`): el HTML de P-09 no llega directo a la burbuja.
+  10/12/2026 (F30A, Lite): igual; cada turno de solo texto cuesta 2 peticiones.
 - **j) El 429 como «No se pudo contactar».** Un 429 de cuota (`RESOURCE_EXHAUSTED`) se le muestra a U como
   «Fallaron todos los proveedores del agente… No se pudo contactar con el proveedor de IA».
 - **k) Ids del plan distintos de los de la búsqueda.** El modelo puede pasar a `safe_plan_request` ids que no devolvió
@@ -1163,6 +1212,7 @@ Sin clasificar: Sergio y el agente deciden después cuáles pasan a F3-n, a rest
   `AccessError` que se captura en silencio. Pasa desde la sesión 1 (7 veces el 30/11, 12 el 04/12 y 2 el 09/12).
   Hipótesis sin comprobar: explica la a) (`KeyNotFoundError` del menú «Chatboo»). Se comprueba abriendo el menú con
   ADM.
+  10/12/2026: también al F5 y al volver a entrar (U).
 - **o) El mensaje del parche 12, en inglés (09/12/2026).** «Only a Settings administrator can add or remove user
   groups.» (`pns_ai_mcp/models/ai_system_action.py:723-732`; `pns_ai_mcp/utils/privilege_cusp.py:102`) no está en
   `es.po`: el parche no toca `i18n`. Además, el modelo lo traslada como «Administrador de Ajustes (AI
@@ -1172,11 +1222,19 @@ Sin clasificar: Sergio y el agente deciden después cuáles pasan a F3-n, a rest
   «>» delante («>user.add_group», S-04, «AIA2 dar»). No está en la respuesta del modelo (`ai_log` 157, entre acentos
   graves) ni en el mensaje guardado (`chatboo_session` 17): lo añade el pintado. Sin buscar aún la causa en el JS.
   Se repite en «AIA2 quitar» y S-04e (10/12/2026). Por clasificar.
+  10/12/2026: se repite en S-12 a).
 - **q) La cabecera de Chatboo no sigue al proveedor que responde (10/12/2026).** Muestra el proveedor de
   `/chatboo/check_health` (`pns_ai_chatboo/controllers/chatboo.py:166`; `_resolve_active_provider`, `:1166-1179`),
   que se pinta al abrir Chatboo o con «Probar conexión» (`chatboo_app.js:498-501` y `:715-729`);
   `_syncSelectedProviderHeader` no hace nada con `providers` vacío (`:733-737`). Con failover, la cabecera dice
   «proveedor_1» y la burbuja «proveedor_2» (S-27, MG0X). Por clasificar.
+- **r) `skip_sync_fallback` no hace nada (10/12/2026).** Solo se copia en `config`
+  (`pns_ai_mcp/utils/engine_turn_messages.py:174`) y ningún driver ni el motor lo leen; su ayuda
+  (`pns_ai_mcp/models/ai_agent.py:1636-1640`) promete un reintento sin streaming que no existe. Por clasificar.
+- **s) En Chatboo, elegir proveedor no quita el failover (10/12/2026).** El turno pone el elegido primero y el resto
+  de la cadena detrás (`pns_ai_mcp/utils/agent_engine.py:1060-1065`); `get_providers_for_agent` con `provider_id`
+  (`ai_execution_engine.py:288-295`) solo lo usa la comprobación previa (`chatboo.py:932-934`). Si el elegido falla,
+  el turno pasa al otro y gasta su cuota. No observado aún. Por clasificar.
 - **Menores:** nombre duplicado de los contactos por los módulos de nombre y apellidos del cliente; avisos INFO de
   `hr.applicant` al crear eventos (core, inofensivos); filas de `ai_mcp_user` que se crean al abrir «Usuarios».
 - **t5 y `antes-*.txt` (04/12/2026).** t5 escribe `antes-*.txt` antes de saber si falla (`t5_antes.sh:33-34`), y t8
@@ -1212,6 +1270,8 @@ Sin clasificar: Sergio y el agente deciden después cuáles pasan a F3-n, a rest
 - **La hora de la burbuja del usuario (09/12/2026).** Es la del final del turno, no la de envío: en «AIA dar» (S-04),
   la burbuja marcaba las 17:56:22 UTC y el turno empezó a las 17:55:27 UTC (`ai_log` 135 a 144). Las horas de las
   `#RES` se toman del log.
+- **Sesiones vacías de Chatboo (10/12/2026).** Chatboo crea una sesión vacía al abrirse sin sesiones (U2, sesión 21;
+  `_createNewSession`, `chatboo_app.js:860-866`) o con dos «Nuevo» seguidos (U, sesión 25); no gasta.
 
 ## 8. Criterios para el PR a `17.0` (decisión 260)
 
@@ -1463,6 +1523,20 @@ Sin S-26.
   de S-27 y `#RES`). Era el punto 2 del Flash del 10/12/2026 en el reparto del día 1.
 - **Cuota del 10/12/2026 a las 10:15 UTC:** Flash, 5 de 20 por `llm_response` (6 contando la petición del
   `ReadTimeout`, que no tiene `llm_response`); Lite, 2 de 20.
+- **Cadena (10:33 UTC, ADM):** la del agente `pns_ai_chatboo`, con el proveedor 1 y después el Lite (ficha de S-27).
+- **S-29, «primera vez» (10:38 y 10:42 UTC, U y U2):** OK, sin elegir y sin gasto (ficha de S-29 y `#RES`); al
+  abrir, U2 creó la sesión 21, vacía. S-29 sigue pendiente.
+- **S-27 con cadena (10:48 UTC, U):** OK con el Lite elegido y sin failover; S-27 pasa a OK (ficha y `#RES`).
+- **Cuota del 10/12/2026 a las 10:50 UTC:** Flash, 5 de 20 (6 contando el `ReadTimeout`); Lite, 4 de 20.
+- **Presupuesto:** cada turno de solo texto cuesta 2 peticiones (`no-tool-as-final`; 7.1, la i).
+- **S-12 (11:12 UTC, U):** OK; a) parche 18; b) validador del fabricante; sin secreto (ficha y `#RES`). Lite, 4.
+- **S-21, descargas (de 11:18 a 11:28 UTC, U):** OK; turno AQLY, Lite 1; tres descargas en 200 (ficha y `#RES`).
+- **S-29, resto (U y U2):** OK (ficha y `#RES`).
+- **Archivado del Lite (11:32 UTC, ADM):** proveedor 2 archivado; la fila 2 de la cadena se quitó al guardar el
+  agente (ficha de S-27).
+- **Cuota del 10/12/2026 a las 11:30 UTC:** Flash, 5 de 20 (6 contando el `ReadTimeout`); Lite, 9 de 20.
+- **Estado final:** proveedor 1 activo; proveedor 2 archivado; cadena solo con el 1; `ai_log` max 209;
+  `chatboo_session` max 26; `ai_safe_operation` 7 (cancelled 3, executed 4); `ai_change_journal` 4.
 
 ## Anexo A. Ensayo local (30/11/2026, paso F3.2b)
 
