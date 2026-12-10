@@ -555,6 +555,18 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
 - **Esperado:** «Review» no cambia nada y el usuario no gana el grupo (los menús, sin volver a entrar); «Apply»
   aplica; la importación que falla muestra el error y no deja nada escrito; en el log, un INFO «Caches
   invalidated… ['default']» por cada «Review».
+- **Resultado (10/12/2026): OK.** Por HTTP con AIA (t8b, `CONFIRMAR=1` a las 12:44:42 UTC y `APLICAR=1` a las
+  12:45:53 UTC), con `action_preview` y `action_import`, los métodos de los botones. En lugar de AI Writer,
+  `is_ai_external_url` de U2; en lugar del proveedor de prueba (552), el proveedor 1 con inversos; en lugar de los
+  menús, `has_group` en la sesión de U2 (False).
+  - «Review» no escribe nada (ctid, `write_date` y valores iguales) y da 1 INFO. La que falla: `UserError` y 0 INFO
+    (la excepción lleva a `reset_changes`, core del contenedor `odoo/service/model.py:186-188`).
+  - «Apply» de usuarios: 1 INFO, por el `groups_id` (core `odoo/addons/base/models/res_users.py:756-758`); el de
+    proveedores: 0 INFO (solo cambia la temperatura).
+  - Los inversos dejan el estado de partida: U2 sin el grupo directo, con su etiqueta y su clave; proveedor 1 con
+    su temperatura (`write_uid` AIA).
+  - El log de S-01 queda cerrado por tramos (INFO petición a petición); la línea S-01.log de `t8 PARTE=log` es
+    informativa.
 - **Si falla:** L.
 
 #### S-02 · Pantallas de revisión sin Ajustes
@@ -564,6 +576,9 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
 - **Pasos:** con AIA y con AIA2, abrir las pantallas de revisión y de resultado en los dos asistentes, en la copia
   de configuración y en otro asistente (por ejemplo, la importación de skills). Repetir con NOAI.
 - **Esperado:** AIA y AIA2 las abren; NOAI es rechazado.
+- **Resultado (10/12/2026): OK.** t8b, `get_views` con `form_view_ref` de las dos pantallas en
+  `ai.import.users.wizard`, `ai.import.servers.wizard`, `ai.config.backup.wizard` y `ai.skill.import.wizard`: AIA y
+  AIA2, 8 de 8 con la pantalla inyectada (parche 36); NOAI, 8 `AccessError`. Sin clic en la interfaz.
 - **Si falla:** L.
 
 ### 5.2 `pns_ai_mcp`
@@ -623,6 +638,9 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
 - **Preparación:** AIA.
 - **Pasos:** crear, cambiar y borrar una acción de confianza.
 - **Esperado:** las tres se rechazan.
+- **Resultado (10/12/2026): OK.** `t8 PARTE=sinmodelo`, shell con `ROLLBACK`: los tres rechazos de AIA son
+  `AccessError` del parche 32 (`pns_ai_mcp/models/ai_trusted_action.py:101`), sin efecto; ADM crea (control);
+  `ai_trusted_action` 9 antes y después.
 - **Si falla:** L.
 
 #### S-06 · Diario y papelera
@@ -631,6 +649,11 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
 - **Preparación:** AIA; una fila del diario sobre datos de prueba.
 - **Pasos:** revertir la fila; vaciar la papelera.
 - **Esperado:** las dos cosas siguen funcionando.
+- **Resultado (10/12/2026): OK (código).** `t8 PARTE=sinmodelo`, shell con `ROLLBACK`, AIA: revierte la fila 4
+  (`write` en `calendar.event`; el registro 53 vuelve al valor de antes); la fila de deshacer (6) no es reversible y
+  revertirla da `UserError` (`pns_ai_mcp/models/ai_change_journal.py:453`) sin efecto. La papelera no tenía nada en
+  cuarentena: el vaciado no falla, pero no se ha probado con contenido. Nada queda escrito (`ai_change_journal` 4,
+  applied). El efecto real, el día 3 con S-13 sobre un plan de prueba.
 - **Si falla:** L.
 
 #### S-07 · Recargas de Autorizaciones
@@ -660,6 +683,9 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
 - **Preparación:** ADM y U.
 - **Pasos:** mirar «This month» del proveedor con cada uno.
 - **Esperado:** solo lo ve el AI Administrator.
+- **Resultado (10/12/2026): OK.** `t8 PARTE=sinmodelo` por HTTP (solo lectura): `default_get` de «This month»
+  (`ai.provider.usage.wizard`) del proveedor 1: ADM, OK; U, `AccessError` (parche 33,
+  `pns_ai_mcp/wizard/ai_provider_usage_wizard.py:37`); `ai_provider_usage_wizard` 0. Cubre ADM y U.
 - **Si falla:** L.
 
 #### S-09 · Nombre del modelo del proveedor
@@ -743,6 +769,16 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
 - **Origen:** P-22, §8.
 - **Pasos:** exportaciones nativa y portable de `ai.key.pin.ask` y `ai.api.key.wizard`.
 - **Esperado:** los campos de P-22 salen vacíos (efecto aceptado en la 14).
+- **Resultado (10/12/2026): OK.** `t8 PARTE=sinmodelo`, shell con `ROLLBACK`.
+  - En la 17, `export_data` exige `is_admin()` o `base.group_allow_export` (core del contenedor
+    `odoo/models.py:1139`); `is_admin()` es superusuario o `base.group_erp_manager`
+    (`odoo/addons/base/models/res_users.py:1190-1192`). ADM y AIA2 exportan por `is_admin()`, sin
+    `group_allow_export`; AIA no tiene ninguno de los dos: `UserError`.
+  - Nativa de `ai.api.key.wizard` (6 filas reales: `generated_key` llena en 6, `manual_key` en 0) y de
+    `ai.key.pin.ask` (1 fila ficticia con `pin` y `supplied_key`): salen vacíos `generated_key`, `manual_key`,
+    `mcp_user_id/mcp_api_key_hash`, `pin` y `supplied_key`; `mcp_user_id/login`, lleno (control). `manual_key`, sin
+    filas reales (mismo camino).
+  - La portable no aplica: no hay camino en el código.
 - **Si falla:** L.
 
 #### S-17 · Lista de claves en la pestaña
@@ -1099,6 +1135,7 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
 Estados: `pendiente`; `OK`; `FALLA` (con su F3-n en la nota); `observado` (los restos que se miran: S-17, S-18,
 S-23 a, S-25 con ADM y S-38 en inglés); `no aplica` (con el motivo y, si la hay, la referencia al test del
 laboratorio); `bloqueada` (no se pudo ejecutar; con el motivo).
+`OK (código)`: probado con ROLLBACK; falta el efecto real, con fecha prevista.
 
 | id | Estado | Fecha | Quién | Nota / evidencia |
 |---|---|---|---|---|
@@ -1113,14 +1150,14 @@ laboratorio); `bloqueada` (no se pudo ejecutar; con el motivo).
 | P-08 | pendiente | | | |
 | P-09 | bloqueada | 09/12/2026 | Sergio | sin HTML en la burbuja: la causa fue el 429 de la 2.ª ronda, no la regla `no-tool-as-final` (que solo añade una ronda); 09/12: el diseño A no la desbloquea (`no-tool-as-final` aparta el fragmento); no se repite (opción C); véase `#RES` P-09 |
 | ACT | pendiente | | | |
-| S-01 | pendiente | | | |
-| S-02 | pendiente | | | |
+| S-01 | OK | 10/12/2026 | t8b (AIA) | por HTTP (call_kw de los botones), U2 (`is_ai_external_url`) y proveedor 1 (temperatura) con inversos; 1 INFO por «Review», 0 en la que falla; el log, por tramos; ficha y `#RES` |
+| S-02 | OK | 10/12/2026 | t8b | `get_views` de las 2 pantallas en 4 asistentes: AIA y AIA2 sí, NOAI `AccessError`; `#RES` |
 | S-03 | OK | 09/12/2026 | ADM y U | tres planes confirmados por ADM: contraseña la 1.ª vez y pasados 10 min, no antes; véase `#RES` |
 | S-04 | OK | 10/12/2026 | AIA y AIA2 | 4 casos (parche 12) y S-04e (fabricante) OK; ficha de S-04 y `#RES` |
-| S-05 | pendiente | | | |
-| S-06 | pendiente | | | |
+| S-05 | OK | 10/12/2026 | t8 | `PARTE=sinmodelo`, con `ROLLBACK`: 3 `AccessError` (parche 32) sin efecto; ADM crea (control); `#RES` |
+| S-06 | OK (código) | 10/12/2026 | t8 | `PARTE=sinmodelo`, con `ROLLBACK`; el efecto real, el día 3 con S-13 sobre un plan de prueba; ficha y `#RES` |
 | S-07 | pendiente | | | |
-| S-08 | pendiente | | | |
+| S-08 | OK | 10/12/2026 | t8 | `default_get` por HTTP: ADM sí, U `AccessError` (parche 33); `#RES` |
 | S-09 | no aplica | 04/12/2026 | Sergio | Gemini: «Ver modelos» sin título; `test_seges_display_name.py` |
 | S-10 | OK | 09/12/2026 | t8 | `t8 PARTE=http`, con `ROLLBACK`; véase `#RES` |
 | S-11 | pendiente | | | |
@@ -1128,7 +1165,7 @@ laboratorio); `bloqueada` (no se pudo ejecutar; con el motivo).
 | S-13 | pendiente | | | |
 | S-14 | OK | 09/12/2026 | t8 | `t8 PARTE=http`: igual que P-04; véase `#RES` |
 | S-15 | OK, PIN no aplica | 09/12/2026 | ADM | regeneración en OK; el PIN no aplica en R17 (7.1 m); véase `#RES` |
-| S-16 | pendiente | | | |
+| S-16 | OK | 10/12/2026 | t8 | nativa con ADM y AIA2 (`is_admin()`), AIA `UserError`; la portable no aplica; ficha y `#RES` |
 | S-17 | pendiente | | | |
 | S-18 | no aplica | 09/12/2026 | agente | sin canje del PIN en R17 (7.1 m); cuenta la `#RES` manual, no la de t8; véase `#RES` |
 | S-19 | OK (curl) | 09/12/2026 | t8 | S-19.curl en `t8 PARTE=http`; faltan la página local y el cliente de escritorio (sesión 4); véase `#RES` |
@@ -1213,6 +1250,8 @@ Sin clasificar: Sergio y el agente deciden después cuáles pasan a F3-n, a rest
   Hipótesis sin comprobar: explica la a) (`KeyNotFoundError` del menú «Chatboo»). Se comprueba abriendo el menú con
   ADM.
   10/12/2026: también al F5 y al volver a entrar (U).
+  10/12/2026 (`t8 PARTE=sinmodelo`): por HTTP, ADM lee la acción 736 y U recibe `AccessError` sobre
+  `ir.actions.client`; causa confirmada. Falta el clic del menú «Chatboo» con ADM para cerrar la hipótesis de la a).
 - **o) El mensaje del parche 12, en inglés (09/12/2026).** «Only a Settings administrator can add or remove user
   groups.» (`pns_ai_mcp/models/ai_system_action.py:723-732`; `pns_ai_mcp/utils/privilege_cusp.py:102`) no está en
   `es.po`: el parche no toca `i18n`. Además, el modelo lo traslada como «Administrador de Ajustes (AI
@@ -1306,7 +1345,8 @@ Tandas en la sección 2.5; las S manuales, en `staging/resultados_manual.txt` (u
 6. **Sesión 4, multiusuario simultáneo** (dos perfiles): S-07 (A = AIA, B = AIA2), S-34 (NOAI recibe el aviso; AIA
    abre, borra, guarda y «Stop sharing»); con la compañía B, S-24, S-25 (UA y ADM) y S-33 (UA); S-19 (página local
    y cliente de escritorio) y S-20 (cliente SSE real).
-7. **Tandas:** `t8 PARTE=log` (S-01, S-28, S-31 y S-39 en el log desde t7), t9 (prueba y `CONFIRMAR=1`: contacto
+7. **Tandas:** `t8 PARTE=log` (S-28, S-31 y S-39 en el log desde t7; S-01, cerrada por tramos en t8b el
+   10/12/2026, y su línea S-01.log, informativa), t9 (prueba y `CONFIRMAR=1`: contacto
    hostil, orígenes como en P-07, servicio «pruebas» parado y archivo de los `seges_stg_`; lista lo que se revoca a
    mano: claves MCP, clave de IA, cliente de escritorio y página local) y `te_traer.sh`; el [DOC] de la sesión
    (decisión 256).
@@ -1537,6 +1577,17 @@ Sin S-26.
 - **Cuota del 10/12/2026 a las 11:30 UTC:** Flash, 5 de 20 (6 contando el `ReadTimeout`); Lite, 9 de 20.
 - **Estado final:** proveedor 1 activo; proveedor 2 archivado; cadena solo con el 1; `ai_log` max 209;
   `chatboo_session` max 26; `ai_safe_operation` 7 (cancelled 3, executed 4); `ai_change_journal` 4.
+
+### Día 2 (10/12/2026, réplica local `stg_pns_ai_17`, HEAD `05a29f0`)
+
+- **Tandas sin modelo (UTC):** t8b en modo de prueba a las 12:33 y 12:42; `t8 PARTE=sinmodelo` a las 12:36 con
+  8 FALLO del propio script (corregidos; no cuenta) y a las 12:44:17, TODO OK; t8b `CONFIRMAR=1` a las 12:44:42 y
+  `CONFIRMAR=1 APLICAR=1` a las 12:45:53, TODO OK. Sin gasto de cuota.
+- **Hecho:** S-01, S-02, S-05, S-08 y S-16 OK; S-06 «OK (código)»; n) confirmada por HTTP (falta el clic con ADM).
+- **Estado final (SELECT tras t8b):** U2 sin el grupo directo, con su etiqueta y su clave; proveedor 1 activo y
+  con su temperatura (`write_uid` AIA en los tres registros); `ai_change_journal` 4 (applied); `ai_trusted_action`
+  9; `ai_key_pin_ask` 0; `ai_provider_usage_wizard` 0; `ai_log` max 209; `chatboo_session` max 26.
+- **Para t9:** transitorias de importación: usuarios 5, proveedores 3; sus adjuntos, 8.
 
 ## Anexo A. Ensayo local (30/11/2026, paso F3.2b)
 
