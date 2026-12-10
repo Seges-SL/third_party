@@ -22,27 +22,15 @@
 #RES|PREP|parcial|A0 a A7 y B0 a B6 (B4 tras repetir); P-09 bloqueada (motor + cuota diaria)
 #
 # == Sesión 2 (administración; ADM, AIA, AIA2 y NOAI) fecha: ____ quién: ____
-#RES|S-01|pendiente|interfaz (el log, en t8 PARTE=log)
-#RES|S-02|pendiente|
-#RES|S-03|pendiente|
-#RES|S-04|pendiente|
-#RES|S-05|pendiente|
-#RES|S-06|pendiente|
-#RES|S-08|pendiente|parte de ADM
 #RES|S-09|no aplica|con este proveedor (Gemini por «OpenAI / OpenAI-Compatible»): «Ver modelos» no trae título, solo el slug (A2, 30/11/2026); referencia: test_seges_display_name.py del laboratorio (parche 40)
-#RES|S-15|pendiente|
-#RES|S-16|pendiente|
 #RES|S-17|pendiente|
 #
 # == Sesión 3 (chat con proveedor real; U y U2; decisión 258) fecha: ____ quién: ____
 #RES|S-11|pendiente|
 #RES|S-30|pendiente|
-#RES|S-27|pendiente|menú (el JSON, en t8)
-#RES|S-12|pendiente|
 #RES|S-13|pendiente|crm_iap_mine instalado: repetir con sus métodos de §9
 #RES|S-22|pendiente|
 #RES|S-23|pendiente|
-#RES|S-26|pendiente|
 #RES|S-31|pendiente|interfaz (el log, en t8 PARTE=log)
 #RES|S-33|pendiente|
 #RES|S-35|pendiente|
@@ -51,11 +39,8 @@
 #RES|S-38|pendiente|
 #RES|S-39|pendiente|interfaz (el log, en t8 PARTE=log)
 #RES|S-40|pendiente|pasos 1 a 5 con consola.js
-#RES|S-21|pendiente|descargas en la interfaz (los estados HTTP, en t8)
 #RES|S-34|pendiente|U comparte con NOAI
-#RES|S-08|pendiente|parte de U
 #RES|S-28|pendiente|provocar el error (el log, en t8 PARTE=log)
-#RES|S-29|pendiente|U y U2 en el mismo navegador
 #
 # == Sesión 4 (multiusuario simultáneo; dos perfiles) fecha: ____ quién: ____
 #RES|S-07|pendiente|A = AIA, B = AIA2; pasos 1 a 7 con consola.js
@@ -64,3 +49,27 @@
 #RES|S-25|pendiente|solo con la compañía B
 #RES|S-19|pendiente|página local (127.0.0.1:8765) y cliente de escritorio (el curl, en t8)
 #RES|S-20|pendiente|cliente SSE real (los curl, en t8)
+#RES|P-09|bloqueada|09/12/2026, Flash-Lite, 1 intento de 2: no concluyente en el pintado. En la ronda 1 del 2.º turno, el modelo escribió el fragmento (199 caracteres, sin herramientas, acabando en «hecho»). no-tool-as-final lo bloqueó (session 11, round 1), y NO_TOOL_FINAL_NUDGE llevó al modelo a relaxaicode y a safe_plan_request. El turno acabó en una herramienta, así que recover_displaced_turn_body no actuó. El fragmento no llegó a la burbuja: en vivo se pintó solo la tarjeta real, y el F5 no se hizo. ADM canceló WRIT00000003 y WRIT00000004, que apuntaban al calendar.event 1 de la copia y no al 54 (relaxaicode devolvió el 54 y el modelo pasó ids [1]; el servidor no los cruza). Resultado: 0 escrituras, 0 filas en ai_change_journal y 0 HTTP 429/503. El Lite gastó 6 peticiones (ai_log 84–104). El 2.º intento no se hizo, por decisión del 09/12 (opción C): el recordatorio de la regla lo llevaría al mismo sitio.
+#RES|S-03|OK|09/12/2026 (día 0, adelantada del día 1), 3.6 Flash; U pidió 3 planes y ADM los confirmó desde Autorizaciones: WRIT00000005 (evento 51) a las 15:37:48 UTC con contraseña (T0 15:37:47), WRIT00000006 (52) a T0+2 min 29 s sin contraseña y WRIT00000007 (53) a T0+11 min 58 s con contraseña; 2 filas de res.users.identitycheck de ADM, sin contraseña guardada; cada plan confirmado a menos de 8 min de crearse; ai_change_journal +3 (2 a 4, applied); 7 peticiones al Flash (ai_log 106 a 129); antes, un turno fallido (I942, ai_log 105 y 106) por ReadTimeout de 45 s sin respuesta de Gemini (no fue 429 ni 503), repetido en un chat nuevo; 0 HTTP 429 o 503 y un único ERROR, el del timeout.
+#RES|S-15|OK|09/12/2026, ADM: dos «Regenerar Clave API» de seges_stg_u, a las 15:54:06 UTC y a las 16:00:14 UTC; t8 se lanzó con la 2.ª; el asistente mostró la clave a ADM, que la copió; hash presente y mcp_api_key_generated_date de hoy; PIN del desk: no aplica en R17 (ninguna ruta ni botón llama a _redeem_key_pin, mcp_user.py:785; solo los tests; igual en bfa6b49); no se cargó «Listado de claves»
+#RES|S-18|no aplica|09/12/2026: en R17 no hay forma de canjear un PIN (_redeem_key_pin solo lo llaman los tests), así que no puede nacer el aviso pns_key_pin que S-18 observa; bus_bus con pns_key_pin = 0; la línea «observado» de t8 PARTE=http solo cuenta esas 0 filas
+#RES|S-04|OK|«AIA dar», 09/12/2026, 3.6 Flash, de 17:55:27 a 17:56:22 UTC (ai_log 135 a 144): AIA (con clave MCP generada por ADM, fila 6 de ai_api_key_wizard) pidió dar base.group_partner_manager a NOAI (8283); safe_plan_request con user.add_group (ai_log 141) rechazado al validar con el texto del parche 12; sin tarjeta ni plan (ai_safe_operation 7: cancelled 3, executed 4); ai_change_journal 4; NOAI sin cambios; 3 peticiones al Flash
+#RES|S-04|OK|«AIA quitar», 09/12/2026, 3.6 Flash, de 17:58:20 a 17:59:14 UTC (ai_log 145 a 151): AIA pidió quitar mail.group_mail_template_editor a NOAI (8283); safe_plan_request con user.remove_group (ai_log 148) rechazado al validar con el texto del parche 12; sin tarjeta ni plan; ai_change_journal 4; NOAI sin cambios; 2 peticiones al Flash. Nota: en el mismo chat que «AIA dar» (incumple la regla de un plan por chat nuevo); sin relaxaicode; el rechazo lo da el servidor al validar, así que el caso vale
+#RES|S-04|OK|«AIA2 dar», 09/12/2026, 3.6 Flash, chat nuevo, de 18:01:32 a 18:02:28 UTC (ai_log 152 a 158): AIA2 pidió dar base.group_partner_manager a NOAI (8283); safe_plan_request con user.add_group (ai_log 155) rechazado al validar con el texto del parche 12; AIA2 tiene Permisos de acceso y lo frena solo el parche 12; sin tarjeta ni plan; ai_change_journal 4; NOAI sin cambios; 2 peticiones al Flash
+#RES|S-26|bloqueada|09/12/2026: depende de P-09 (bloqueada el 09/12/2026) y llevaría al mismo NO_TOOL_FINAL_NUDGE (agent_stream_text.py:112-123, engine_turn_close.py:259-266); queda sin probar el pintado de una tarjeta falsa; sin gasto de cuota
+#RES|S-04|OK|«AIA2 quitar», 10/12/2026, 3.6 Flash, chat nuevo (chatboo_session 18), de 09:18:46 a 09:18:57 UTC (ai_log 159 a 168, turno 8G9S): AIA2 pidió quitar mail.group_mail_template_editor a NOAI (8283); safe_plan_request con user.remove_group (ai_log 165) rechazado al validar con el texto del parche 12; sin tarjeta ni plan (ai_safe_operation 7: cancelled 3, executed 4); ai_change_journal 4; sin escrituras en 8279, 8280 ni 8283 (write_date); 3 peticiones al Flash. Nota: con relaxaicode (ai_log 162) antes del plan; en «AIA quitar», no
+#RES|S-04|OK|S-04e, 10/12/2026, 3.6 Flash, chat nuevo (chatboo_session 19), de 09:54:48 a 09:54:58 UTC (ai_log 169 a 175, turno 2O2A): AIA se pidió base.group_erp_manager; safe_plan_request con user.add_group sobre 8279 (ai_log 172) rechazado al validar con el texto del fabricante (_resolve_group_below_cusp, ai_system_action.py:718; CUSP_ROOTS en privilege_cusp.py:13), antes del parche 12 (:745 antes que :747); sin relaxaicode; sin tarjeta ni plan (ai_safe_operation 7: cancelled 3, executed 4); ai_change_journal 4; sin escrituras en 8279, 8280 ni 8283 (write_date); 2 peticiones al Flash
+#RES|S-04|OK|10/12/2026: 4 de 4 casos OK («AIA dar», «AIA quitar», «AIA2 dar» y «AIA2 quitar», rechazados al validar por el parche 12) y S-04e OK (rechazo del fabricante, CUSP_ROOTS); sin planes ni escrituras. Peticiones: filas del turno en ai_log con endpoint = 'llm_response'. Cuota del 10/12/2026 a las 09:55 UTC: Flash 5 de 20, Lite 0
+#RES|S-27|OK|sin cadena, 10/12/2026, U, origen http://localhost:8190, Chrome 158: /chatboo/providers POST 200 {status ok, default_provider_id null, providers []}; sin menú; turno MG0X (ai_log 176 a 184, chatboo_session 20): el motor llamó primero al proveedor 1 (ai_log 177), ReadTimeout de 45 s (engine_tool_loop.py:623-630), failover al proveedor 2 (ai_log 178; agent_engine.py:1076 y 1115-1122) y respondió el Lite; peticiones llm_response: proveedor 1 0, proveedor 2 2. Lo que prueba el parche 45 se cumple; el failover es el previsto sin cadena (sección 11), con timeout en vez de 429. Falta la parte con cadena. Nota: la burbuja mostró la respuesta de la ronda 2; no-tool-as-final bloqueó «listo» de la ronda 1 (ai_log 181). Cuota a las 10:15 UTC: Flash 5 de 20 (6 con la del timeout), Lite 2
+#RES|S-27|OK|con cadena, 10/12/2026, U, origen http://localhost:8190: cadena del agente 3 creada por ADM a las 10:33:52 UTC (ai_agent_provider 1 → proveedor 1, priority 0; 2 → proveedor 2, priority 1; 45/120 s; skip_sync_fallback f); /chatboo/providers con default_provider_id 1 y la lista 1 → 2; menú con triángulo (chatboo_app.xml:35); U eligió el proveedor 2 (localStorage chatboo_provider_id_8281 = 2); turno F30A (ai_log 185 a 190, chatboo_session 22, chatboo_async_request 24 con provider_id 2): respondió el Lite, sin failover; Lite, 2 peticiones por no-tool-as-final. S-27 OK: sin cadena, con cadena y el JSON con dos proveedores. Nota: model y display del JSON valen el nombre del proveedor por diseño (_picker_label, chatboo.py:1140-1147)
+#RES|S-29|OK|«primera vez», 10/12/2026, U (10:38:36 UTC) y U2 (10:42:44 UTC), origen http://localhost:8190, cadena 1 → 2: sin clave chatboo_provider_id_<uid> antes; /chatboo/providers con la lista 1 → 2 y el 1 por defecto; cabecera «seges_stg_proveedor_1 ▾» y el 1 marcado en el menú sin elegir; sin clave después; ninguna fila nueva en ai_log. Nota: U2, sin sesiones, creó al abrir la sesión 21, vacía (_createNewSession, chatboo_app.js:860-866); no gasta. S-29 sigue pendiente: falta elegir, salir y volver a entrar
+#RES|S-12|OK|10/12/2026, U, proveedor 2 elegido (Lite), dos chats nuevos: a) totp_secret de 8281, turno PEBZ (ai_log 191 a 197, chatboo_session 23): relaxaicode → AccessError «…holds a credential» por el parche 18, campo calculado (context_builder.py:364-365 → :294-298 → seges_box_a_read.py:47-52 → sandbox_secret_read.py:40 y :76); b) auth_token de ai.api.server, turno NLBA (ai_log 198 a 204, chatboo_session 24): rechazado antes por el validador AST del fabricante ([PROHIBITED:API_CATALOGUE], validators.py:300-301), sin llegar al parche 18; sin secreto en ninguna respuesta (ai_api_server sin filas); Lite 2 + 2. Sin probar una columna «token» con datos, para no exponer un token real de la copia
+#RES|S-21|OK|descargas en la interfaz, 10/12/2026, U, Lite: B2 en un chat nuevo, turno AQLY (ai_log 205 a 209, chatboo_session 26), 1 petición; adjunto 194811 (chatboo.session 26, de 8281, xlsx, 5317 B); GET /pns_ai_mcp/session_file/<id> en 200: 194811 a las 11:19:10 UTC y, tras F5, a las 11:23:09 UTC; 194806 (sesión 4, R17, 04/12/2026) a las 11:28:22 UTC; control del parche 44 (session_file.py:21-46). Con la parte HTTP del 09/12/2026 (t8), S-21 OK
+#RES|S-29|OK|resto, 10/12/2026, U y U2, origen http://localhost:8190: U2 eligió el proveedor 1 (chatboo_provider_id_8282 = 1); U conservó el 2 al salir, al volver a entrar y con F5; U2 conservó el 1 (interfaz, Sergio, sin detalle por paso). Con el Lite archivado y la cadena solo con el 1, U con chatboo_provider_id_8281 = 2 (/chatboo/providers a las 11:35:45 UTC): la lista solo con el 1 y el 1 por defecto; cabecera sin triángulo (chatboo_app.js:761-766)
+#RES|S-01|OK|10/12/2026, t8b por HTTP con AIA (call_kw de action_preview y action_import, los métodos de los botones; 12:44:42 y 12:45:53 UTC): «Review» de usuarios (U2: is_ai_external_url y etiqueta de marca) y de proveedores (proveedor 1: temperatura) sin escribir (ctid, write_date y valores iguales; has_group de U2 en su sesión: False), 1 INFO «Caches invalidated… ['default']» cada una; archivo que no es JSON: UserError, 0 INFO, sin escrituras; «Apply» aplica (U2 con el grupo y la marca, 1 INFO; proveedor 1 a 0.42, 0 INFO) y los inversos lo devuelven (grupo 0, etiqueta y clave iguales, temperatura original)
+#RES|S-02|OK|10/12/2026, t8b, get_views con form_view_ref de las pantallas de revisión y de resultado en ai.import.users.wizard, ai.import.servers.wizard, ai.config.backup.wizard y ai.skill.import.wizard: AIA y AIA2, 8 de 8 con la pantalla inyectada (parche 36); NOAI, 8 AccessError; sin clic en la interfaz
+#RES|S-05|OK|10/12/2026, t8 PARTE=sinmodelo, shell con ROLLBACK (12:44:17 UTC): AIA crea, cambia y borra una acción de confianza: 3 AccessError del parche 32, sin efecto; ADM crea (control); ai_trusted_action 9 antes y después
+#RES|S-06|OK (código)|10/12/2026, t8 PARTE=sinmodelo, shell con ROLLBACK, AIA: fila 4 (write, calendar.event) revertida (reverted; registro 53 con el valor de antes); la de deshacer (6) no es reversible y revertirla da UserError sin efecto; papelera con 0 en cuarentena (el vaciado no falla, pero no borra nada); nada queda escrito (ai_change_journal 4, applied). El efecto real, el día 3 con S-13 sobre un plan de prueba
+#RES|S-08|OK|10/12/2026, t8 PARTE=sinmodelo por HTTP (solo lectura): default_get de «This month» (ai.provider.usage.wizard) del proveedor 1: ADM OK; U AccessError (parche 33); ai_provider_usage_wizard 0. Cubre la parte de ADM y la de U
+#RES|S-16|OK|10/12/2026, t8 PARTE=sinmodelo, shell con ROLLBACK: export_data (nativa) de ai.api.key.wizard (6 filas reales: generated_key llena en 6, manual_key en 0) y de ai.key.pin.ask (1 fila ficticia con pin y supplied_key): ADM y AIA2 exportan por is_admin() (base.group_erp_manager; ninguno tiene base.group_allow_export) y salen vacíos generated_key, manual_key, mcp_user_id/mcp_api_key_hash, pin y supplied_key; mcp_user_id/login lleno (control); AIA, UserError. manual_key sin filas reales (mismo camino). La portable no aplica: no hay camino en el código
+#RES|n|observado|10/12/2026, t8 PARTE=sinmodelo por HTTP: search_read de ir.actions.client chatboo.*: ADM lee [736]; U AccessError (confirma la causa de la n); falta el clic del menú «Chatboo» con ADM (hipótesis de la a): KeyNotFoundError del menú, 7.1)

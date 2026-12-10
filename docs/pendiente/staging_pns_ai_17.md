@@ -387,6 +387,8 @@ VPS (t0, t1 y t2 con `STG_DESTINO=vps`) quedan para la implantación (decisión 
 Nota: `resultados_manual.txt` fuera de las huellas desde el 04/12/2026 (cambia en cada sesión). Es el cuaderno de
 resultados, no una tanda: su fila conserva las líneas y la huella del 30/11/2026, y `t2 tandas` ya no lo copia
 (copia lo que lista `huellas.txt`). `huellas.txt` pasa de 24 a 23 líneas.
+La copia viva de `resultados_manual.txt` es la de tandas; se copia al repo en cada [DOC] y la comprobación de
+partida compara el sha256 de las dos.
 
 ## 3. Antes de actualizar (con R17 sin parches)
 
@@ -1588,6 +1590,8 @@ Sin S-26.
   con su temperatura (`write_uid` AIA en los tres registros); `ai_change_journal` 4 (applied); `ai_trusted_action`
   9; `ai_key_pin_ask` 0; `ai_provider_usage_wizard` 0; `ai_log` max 209; `chatboo_session` max 26.
 - **Para t9:** transitorias de importación: usuarios 5, proveedores 3; sus adjuntos, 8.
+- **`resultados_manual.txt`:** copias unidas (75 líneas; sesión 1 del repo y resultados desde el 09/12 de tandas;
+  retirado un «pendiente» intermedio de S-04).
 
 ## Anexo A. Ensayo local (30/11/2026, paso F3.2b)
 
