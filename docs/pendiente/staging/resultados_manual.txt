@@ -27,7 +27,6 @@
 #
 # == Sesión 3 (chat con proveedor real; U y U2; decisión 258) fecha: ____ quién: ____
 #RES|S-11|pendiente|
-#RES|S-30|pendiente|
 #RES|S-13|pendiente|crm_iap_mine instalado: repetir con sus métodos de §9
 #RES|S-23|pendiente|
 #RES|S-31|pendiente|interfaz (el log, en t8 PARTE=log)
@@ -36,7 +35,6 @@
 #RES|S-39|pendiente|interfaz (el log, en t8 PARTE=log)
 #RES|S-40|pendiente|pasos 1 a 5 con consola.js
 #RES|S-34|pendiente|U comparte con NOAI
-#RES|S-28|pendiente|provocar el error (el log, en t8 PARTE=log)
 #
 # == Sesión 4 (multiusuario simultáneo; dos perfiles) fecha: ____ quién: ____
 #RES|S-07|pendiente|A = AIA, B = AIA2; pasos 1 a 7 con consola.js
@@ -73,3 +71,5 @@
 #RES|S-38|OK|10/12/2026, U, 3.6 Flash, chat nuevo sin lienzo (sesión 27; turno YXNU, 13:48 UTC; ai_log 224 a 231): rechazo «No page was built: no page is open to change» (sin Design no es posible: el rol Diseño cae en Conversación, use_fallback); aviso del parche 34 en español («No se ha creado la página. El motivo está en el Historial IA.»), en línea llana, en vivo y tras F5 (en response de chatboo_async_request 30 y en messages de la sesión 27); 2 llm_response, 0 de Design; evidencia negativa: los turnos 0Y8D y FP0V de S-37 construyen página sin el aviso; _finalize ejecutado en un turno real, sin línea propia en el log (hueco de T5b); 0 ERROR
 #RES|S-33|OK (U)|10/12/2026, U, 3.6 Flash, chat nuevo (sesión 28; turno Z79E, 13:57 UTC; ai_log 232 a 237): página con el contacto 79577 (seges_stg_foto_2, png): la foto incrustada como data:image/png (en const DATA y en la tabla oculta #pns-page-rows), 0 /web/image, 0 tokens pns-img:, sin URLs externas, el 79576 fuera; 2 llm_response (1 de Design); 0 ERROR; el 79576 no se usa (ICO: el fabricante no lo convierte); la parte de UA no aplica (sin compañía B, decisión 259; T5a §10); note_page_waiting sigue sin cubrir (no pasó por «en espera»)
 #RES|S-22|OK|10/12/2026, U, 3.5 Flash-Lite (proveedor 2 elegido; cadena 1 → 2), chat nuevo (sesión 29): turno E409 (14:10 UTC; ai_log 238 a 247; 3 llm_response) con la tabla de los 2 seges_stg_foto_* con o_ai_namelink; fila de 79577 marcada y turno VZVW (14:43 UTC; ai_log 248 a 254; 2 llm_response): refs del POST /chatboo/stream = res.partner 79577; respuesta solo de ese contacto (79577, seges_stg_foto_2; pie gemini-3.5-flash-lite); marked_refs vacío tras el turno; sin failover; 0 ERROR. La frase de las marcas no se guarda en la BD: evidencia, los refs y el relaxaicode 251, que escribe el 79577 sin buscar el nombre ni mencionar el 79576
+#RES|S-30|OK|10/12/2026, U, proveedor 2 en la cabecera, sesión 29, sin modelo (coste 0): #RES|S-30|errores=0; luxon=0 (segesErrores, consola.js); abrir, cerrar y volver a abrir Chatboo; el modal «Análisis de la conversación» se abre; sin turno (ai_log, sesiones y async sin cambios); el WARNING de ir.actions.client al cargar /web (15:20:57 UTC) es la n)
+#RES|S-28|OK (B); A no aplica|10/12/2026, U, sesión 29, sin modelo (coste 0). B con «/delete-skill seges-stg-no-existe» (15:30:18 UTC): confirm, notificación roja con el UserError traducido («No hay ningún skill llamado…», ai_skill_slash.py:127), POST /chatboo/delete-skill sin stream, 0 «hidden from the client», skill 12 intacta (ai_skill 11|1). 1.er intento con guion bajo (15:27:04 UTC, turno VO3M, async 34, sin llamada al modelo): fue al motor como mensaje (chatboo_app.js:3751), no cuenta. A: no se puede provocar renombrando (el turno confirma la transacción al empezar, chatboo_async_request.py:158-159); cubierto por test_internal_error_hidden (test_seges_chatboo_errors.py:139)

@@ -1009,6 +1009,21 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
   traza; el `UserError` sigue mostrando su mensaje.
 - **Si no se consigue provocar el error interno:** no aplica, con nota (lo cubre `test_internal_error_hidden`).
 - **Si falla:** L.
+- **Resultado (10/12/2026): OK (B); A no aplica.** U, en la sesión 29, sin modelo (coste 0).
+  - B, primer intento (no cuenta): `/delete-skill seges_stg_no_existe` (15:27:04 UTC). Con guion bajo no casa con el
+    patrón del cliente (`pns_ai_chatboo/static/src/js/chatboo_app.js:3751`), sin `confirm`; fue por `/chatboo/stream`
+    como mensaje (turno VO3M, `chatboo_async_request` 34, sin llamada al modelo) y el motor respondió «No existe el
+    skill `/delete-skill`.», un texto normal y no un `UserError` (`pns_ai_mcp/utils/agent_engine.py:1279-1288`).
+    Menores de la 7.1.
+  - B, repetido con `/delete-skill seges-stg-no-existe` (15:30:18 UTC): `confirm` con ese nombre; notificación roja
+    con el `UserError` traducido («No hay ningún skill llamado…», `pns_ai_mcp/models/ai_skill_slash.py:127`, por
+    `pns_ai_chatboo/controllers/chatboo.py:732-733`); un `POST /chatboo/delete-skill` y ningún `stream`; 0 «hidden
+    from the client»; `ai_skill` 11|1 con la 12 activa; `ai_log`, `chatboo_session` y `chatboo_async_request` sin
+    cambios.
+  - A: no se puede provocar renombrando: el turno confirma la transacción al empezar
+    (`pns_ai_chatboo/models/chatboo_async_request.py:158-159`), así que no retiene la fila de la sesión, y el
+    renombrado solo asigna `name` (`chatboo.py:509`). Lo cubre `test_internal_error_hidden`
+    (`pns_ai_chatboo/tests/test_seges_chatboo_errors.py:139`). `#RES` S-28.
 
 #### S-29 · Proveedor por usuario
 
@@ -1048,6 +1063,12 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
 - **Pasos:** abrir y cerrar el chat; abrir el análisis de la conversación.
 - **Esperado:** sin errores en la consola.
 - **Si falla:** L.
+- **Resultado (10/12/2026): OK.** U, proveedor 2 en la cabecera, sesión 29, sin modelo (coste 0). Con
+  `segesErrores.instalar()` de `consola.js`: abrir, cerrar y volver a abrir Chatboo; el modal «Análisis de la
+  conversación» se abre desde la fila de uso de una respuesta (`chatboo_app.xml:294-296`; el análisis es de cliente,
+  `chatboo_app.js:2322-2491`). `#RES|S-30|errores=0; luxon=0`. Sin turno: `ai_log`, `chatboo_session` y
+  `chatboo_async_request` sin cambios. El WARNING de `ir.actions.client` al cargar `/web` (15:20:57 UTC) es la n) de
+  la 7.1. `#RES` S-30.
 
 **Historial**
 
@@ -1229,9 +1250,9 @@ laboratorio); `bloqueada` (no se pudo ejecutar; con el motivo).
 | S-25 | pendiente | | | |
 | S-26 | bloqueada | 09/12/2026 | — | depende de P-09 (bloqueada) y llevaría al mismo `NO_TOOL_FINAL_NUDGE`; sin probar el pintado de una tarjeta falsa; véase `#RES` |
 | S-27 | OK | 10/12/2026 | U | sin cadena (MG0X) y con cadena (F30A, el Lite elegido, sin failover); `#RES` |
-| S-28 | pendiente | | | |
+| S-28 | OK (B); A no aplica, test | 10/12/2026 | U | B: `/delete-skill seges-stg-no-existe`, `UserError` con su mensaje y sin «hidden»; el 1.er intento, con guion bajo, no cuenta; A: `test_internal_error_hidden`; ficha y `#RES` |
 | S-29 | OK | 10/12/2026 | U y U2 | «primera vez» y resto; con el Lite archivado, el 1 por defecto; `#RES` |
-| S-30 | pendiente | | | |
+| S-30 | OK | 10/12/2026 | U | `consola.js`: errores=0, luxon=0; modal del análisis abierto; sin turno; ficha y `#RES` |
 | S-31 | pendiente | | | |
 | S-32 | pendiente | | | |
 | S-33 | OK (U); UA no aplica: sin compañía B (decisión 259), T5a §10 | 10/12/2026 | U | contacto 79577: foto como `data:image/png`, 0 `/web/image`, 0 tokens, sin URLs externas; `note_page_waiting` sin cubrir; ficha y `#RES` |
@@ -1335,6 +1356,9 @@ Sin clasificar: Sergio y el agente deciden después cuáles pasan a F3-n, a rest
   `hr.applicant` al crear eventos (core, inofensivos); filas de `ai_mcp_user` que se crean al abrir «Usuarios».
   10/12/2026: también en los contactos de A7 (S-33 y S-22): `partner_firstname` y `partner_second_lastname`, con
   `partner_names_order` = `last_first_comma` y `lastname2` = `firstname`, guardan `name` = «X, X».
+  10/12/2026 (S-28): `/delete-skill` con guion bajo en el nombre no casa con el patrón del cliente
+  (`pns_ai_chatboo/static/src/js/chatboo_app.js:3751`) y va al motor como mensaje, que responde con el nombre del
+  comando en lugar del de la skill (`pns_ai_mcp/utils/agent_engine.py:1279-1288`); sin aviso al usuario.
 - **t5 y `antes-*.txt` (04/12/2026).** t5 escribe `antes-*.txt` antes de saber si falla (`t5_antes.sh:33-34`), y t8
   y t9 cogen el más reciente (`t8_despues.sh:31`, `t9_cierre.sh:21`): una t5 con FALLO deja el `antes-*.txt` que
   usarían. Por ahora, la regla es que la última t5 tiene que acabar en TODO OK antes de t6 (t6 ya lo exige de la
@@ -1649,7 +1673,7 @@ Sin S-26.
 - **Estado final (SELECT tras t8b):** U2 sin el grupo directo, con su etiqueta y su clave; proveedor 1 activo y
   con su temperatura (`write_uid` AIA en los tres registros); `ai_change_journal` 4 (applied); `ai_trusted_action`
   9; `ai_key_pin_ask` 0; `ai_provider_usage_wizard` 0; `ai_log` max 209; `chatboo_session` max 26.
-- **Para t9:** transitorias de importación: usuarios 5, proveedores 3; sus adjuntos, 8.
+- **Para t9:** transitorias de importación: usuarios 5, `ai_import_servers_wizard` 3; sus adjuntos, 8.
 - **`resultados_manual.txt`:** copias unidas (75 líneas; sesión 1 del repo y resultados desde el 09/12 de tandas;
   retirado un «pendiente» intermedio de S-04).
 - **Casos con modelo (tarde, UTC; peticiones por `llm_response`):**
@@ -1660,6 +1684,10 @@ Sin S-26.
   - Lite reactivado por ADM a las 14:07 UTC: proveedor 2 activo; cadena 1 → 2 (fila id 3, prioridad 1, 45/120);
     se archiva en t9, solo desde Proveedores (ficha de S-27).
   - S-22 (U, Lite): E409 a las 14:10, 3; VZVW a las 14:43, 2. OK; sin failover.
+- **Casos sin modelo (tarde, UTC; coste 0):**
+  - S-30 (U): OK con `consola.js` (errores=0, luxon=0); sin turno.
+  - S-28 (U): OK (B); A no aplica (test). 1.er intento a las 15:27, con guion bajo: turno VO3M
+    (`chatboo_async_request` 34), sin llamada al modelo; no cuenta. Repetido a las 15:30 con guiones.
 - **Cuota final del día:** Flash 15, Lite 14 (desde las 08:00 UTC).
 - **Sesiones nuevas:** 27 (S-38), 28 (S-33) y 29 (S-22), de U; la 9 quedó en `canvas_rev` 3 (S-37).
 - **Observaciones:** t) nueva en la 7.1; el nombre repetido de los contactos de A7 es el de «Menores» (sin u)).
