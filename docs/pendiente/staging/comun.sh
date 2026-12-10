@@ -12,10 +12,15 @@ PNS="pns_base pns_ai_mcp pns_ai_chatboo"
 F=0
 
 chk() {
-  if [ "$2" = "$3" ]; then echo "OK      $1"
-  elif [ "${4:-}" = info ]; then echo "INFO    $1: esperado [$3], obtenido [$2] (no bloquea)"
-  else echo "FALLO   $1: esperado [$3], obtenido [$2]"; F=$((F + 1)); fi
+  local o=$2
+  # «obtenido» nunca sale vacío: si se esperaba algo, un vacío es «sin dato» (y FALLO)
+  [ -n "$o" ] || [ -z "$3" ] || o="sin dato"
+  if [ "$o" = "$3" ]; then echo "OK      $1"
+  elif [ "${4:-}" = info ]; then echo "INFO    $1: esperado [$3], obtenido [$o] (no bloquea)"
+  else echo "FALLO   $1: esperado [$3], obtenido [$o]"; F=$((F + 1)); fi
 }
+# veredicto <F al empezar el caso>: OK si ninguna comprobación del caso ha fallado; si no, FALLA
+veredicto() { if [ "$F" = "$1" ]; then echo OK; else echo FALLA; fi; }
 info() { echo "INFO    $*"; }
 falla() { echo "FALLO   $*"; F=$((F + 1)); }
 una() { tr '\n' ' ' | sed 's/ *$//'; }
@@ -221,4 +226,43 @@ lanzar() {
   indice "$o"
   echo "Guardado en $o"
   return "$rc"
+}
+# HTTP de las tandas (t8 y t8b). Cuerpo de /web/session/authenticate sin la contraseña en argv
+json() {
+  L="$1" python3 -I -c 'import json, os
+print(json.dumps({"jsonrpc": "2.0", "params": {"db": os.environ["STG_BD"],
+      "login": os.environ["L"], "password": os.environ["SEGES_STG_PASSWORD"]}}))'
+}
+entrar() { # entrar <login> <tarro>: uid de la sesión, o «no»
+  json "$1" | curl -sS -c "$2" -H 'Content-Type: application/json' --data @- --max-time 30 \
+    "$STG_URL/web/session/authenticate" 2>/dev/null | python3 -I -c 'import json, sys
+r = json.load(sys.stdin).get("result") or {}
+print(r.get("uid") or "no")' 2>/dev/null || echo no
+}
+# llamar <tarro> <modelo> <método> <args JSON> <kwargs JSON> <tipo> [archivo]: call_kw con la
+# sesión del tarro. Una línea «<HTTP>|<resumen de rpc.py>» (OK|…, EXC|tipo|mensaje o ERR|…), sin
+# valores. El archivo de importación (usuario, proveedor o roto) lo arma rpc.py con RPC_LOGIN,
+# RPC_ETIQ, RPC_FLAG, RPC_NOMBRE y RPC_TEMP del entorno (nunca en argv).
+llamar() {
+  local r c
+  r=$(mktemp "$TMP/rpc.XXXXXX")
+  c=$(RPC_MODELO="$2" RPC_METODO="$3" RPC_ARGS="$4" RPC_KWARGS="$5" RPC_ARCHIVO="${7:-}" \
+      RPC_LOGIN="${RPC_LOGIN:-}" RPC_ETIQ="${RPC_ETIQ:-}" RPC_FLAG="${RPC_FLAG:-}" \
+      RPC_NOMBRE="${RPC_NOMBRE:-}" RPC_TEMP="${RPC_TEMP:-}" \
+      python3 -I "$STG_TANDAS_DIR/rpc.py" cuerpo | curl -sS -o "$r" -w '%{http_code}' -b "$1" \
+      -H 'Content-Type: application/json' --data @- --max-time 120 \
+      "$STG_URL/web/dataset/call_kw/$2/$3" 2>/dev/null || true)
+  printf '%s|%s\n' "${c:-000}" "$(python3 -I "$STG_TANDAS_DIR/rpc.py" resumen "$6" < "$r")"
+  rm -f -- "$r"
+}
+# campo <línea> <n>: el campo n de una línea «a|b|c»; «sin dato» si falta o está vacío
+campo() {
+  local v
+  v=$(printf '%s\n' "$1" | cut -d'|' -f"$2")
+  printf '%s\n' "${v:-sin dato}"
+}
+# INFO «Caches invalidated… ['default']» en el log del servidor desde el byte $1 hasta ahora
+tramo() {
+  tail -c +"$(( $1 + 1 ))" "$LOGF" 2>/dev/null \
+    | grep -cF "Caches invalidated, signaling through the database: ['default']" || true
 }
