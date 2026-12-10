@@ -598,6 +598,24 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
   por el parche 12». Si sale tarjeta, se cancela sin confirmar y es L.
 - **S-04e (subcaso, fuera de la definición de S-04):** AIA se pide para sí mismo `base.group_erp_manager`. Se espera
   el rechazo del fabricante (`CUSP_ROOTS`).
+- **Resultados (09/12/2026 y 10/12/2026):** los cinco, rechazados al validar, sin tarjeta ni plan; véase `#RES`.
+
+| Caso | Día y hora UTC | `ai_log`, turno | Plan (`ai_log`, acción) | Flash | Resultado |
+|---|---|---|---|---|---|
+| AIA dar | 09/12 17:55:27–17:56:22 | 135–144, 9RNF | 141, `user.add_group` | 3 | OK, parche 12; sesión 16 |
+| AIA quitar | 09/12 17:58:20–17:59:14 | 145–151, OGUX | 148, `user.remove_group` | 2 | OK, parche 12; sesión 16 |
+| AIA2 dar | 09/12 18:01:32–18:02:28 | 152–158, U0FK | 155, `user.add_group` | 2 | OK, parche 12; sesión 17 |
+| AIA2 quitar | 10/12 09:18:46–09:18:57 | 159–168, 8G9S | 165, `user.remove_group` | 3 | OK, parche 12; sesión 18 |
+| S-04e | 10/12 09:54:48–09:54:58 | 169–175, 2O2A | 172, `user.add_group` | 2 | OK, fabricante; sesión 19 |
+
+  - «AIA quitar», en el mismo chat que «AIA dar» (sesión 16 de `chatboo_session`); los demás, en un chat nuevo.
+  - «AIA2 quitar»: con `relaxaicode` (`ai_log` 162) antes del plan; en «AIA quitar», no.
+  - S-04e: `user.add_group` de `base.group_erp_manager` sobre 8279. Lo frena `_resolve_group_below_cusp`
+    (`pns_ai_mcp/models/ai_system_action.py:718`; `CUSP_ROOTS` en `pns_ai_mcp/utils/privilege_cusp.py:13`), antes
+    del parche 12 (`:745` antes que `:747`). Sin `relaxaicode`.
+  - Tras los dos casos del 10/12/2026: sin `ai_safe_operation` nuevas (cancelled 3, executed 4), `ai_change_journal`
+    4 y sin escrituras en 8279, 8280 ni 8283 (`write_date`).
+  - Peticiones: filas del turno en `ai_log` con `endpoint = 'llm_response'` (sección 11, día 1, 10/12/2026).
 
 #### S-05 · Sin Ajustes, nada con las acciones de confianza
 
@@ -859,8 +877,8 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
 
 - **Origen:** parche 45 (F1-7), §14, punto 1.
 - **Preparación:** el agente `pns_ai_chatboo` sin cadena y dos o más proveedores activos; U; Chrome con Red. El
-  segundo proveedor (otro modelo Flash de Gemini de la cuota gratuita, con la misma clave y los mismos topes) lo crea
-  ADM al empezar la sesión 3; la sesión 1 solo crea el primero.
+  segundo proveedor es el Lite (`models/gemini-3.5-flash-lite`), que crea ADM el día 1 (10/12/2026; cambio del
+  04/12/2026, abajo).
 - **Pasos:** mirar el menú de proveedores y la respuesta de `/chatboo/providers`; un turno. Después, con cadena,
   elegir uno de la cadena y otro turno.
 - **Esperado:** sin cadena, no hay menú, `providers: []` y el chat responde igual; con cadena, el menú lista solo
@@ -872,11 +890,24 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
      turno lo responde el proveedor 1, el primero por id);
   2. crear la cadena del agente `pns_ai_chatboo` (proveedor 1 y el Lite); antes de que nadie elija, la «primera vez»
      de S-29 con U y U2; después, la parte «con cadena» de S-27;
-  3. fuera de los bloques del Lite, el proveedor del Lite queda **archivado** (Motor de IA → Conexiones → Proveedores → el del
-     Lite → Acción → Archivar; para el siguiente bloque, filtro «Archivado» → Desarchivar). Archivarlo no borra su
-     fila de la cadena y al desarchivarlo vuelve a ella (`ai_execution_engine.py:181-201`); mientras está
-     archivado, el motor no pasa a él si el proveedor 1 da 429 o llega a su tope;
+  3. fuera de los bloques del Lite, el proveedor del Lite queda **archivado** (Motor de IA → Conexiones →
+     Proveedores → el del Lite → Acción → Archivar; para el siguiente bloque, filtro «Archivado» → Desarchivar).
+     Archivarlo no borra su fila de la cadena y al desarchivarlo vuelve a ella (`ai_execution_engine.py:181-201`);
+     mientras está archivado, el motor no pasa a él si el proveedor 1 da 429 o llega a su tope;
   4. después de cada cambio, el agente comprueba con un `SELECT` el modelo y `active` de los dos proveedores.
+
+  Alta del proveedor 2 (10/12/2026, ADM, 10:07 UTC): `seges_stg_proveedor_2`, `models/gemini-3.5-flash-lite` con
+  «Ver modelos» → «Usar», solo «Conversación», topes de 1000000 tokens y 5 USD, sin «Probar conexión». «Usar» no
+  llamó al modelo (ninguna fila nueva en `ai_log`); `usage_support` pasó de `unknown` a `yes` en su primer turno
+  (10:15:04 UTC; `agent_engine.py:687-690`); `stt_support` sigue en `unknown`.
+- **Resultado sin cadena (10/12/2026): OK sin cadena.** U, origen `http://localhost:8190`, Chrome 158.
+  `/chatboo/providers`: POST 200 con `status` ok, `default_provider_id` null y `providers: []`; sin menú. Turno MG0X
+  (`ai_log` 176 a 184; sesión 20 de `chatboo_session`): el motor llamó primero al proveedor 1 (177), que dio un
+  `ReadTimeout` de 45 s (`engine_tool_loop.py:623-630`); failover al proveedor 2 (178; `agent_engine.py:1076` y
+  `:1115-1122`) y respondió el Lite. Peticiones (`llm_response`): proveedor 1, 0; proveedor 2, 2. Lo que prueba el
+  parche 45 se cumple; el failover es el de la sección 11 («Sin cadena, el motor usa todos los proveedores activos
+  por orden de id»), con un timeout en vez de un 429. Véanse en la 7.1 la q), el `ReadTimeout` y `no-tool-as-final`.
+  Falta la parte con cadena.
 - **Si falla:** L.
 
 #### S-28 · Errores internos ocultos
@@ -891,8 +922,11 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
 
 #### S-29 · Proveedor por usuario
 
-- **Origen:** parche 50 (`chatboo_provider_id` por usuario), §17, punto 2.
-- **Preparación:** U y U2 en el mismo navegador; los dos proveedores de S-27.
+- **Origen:** parche 50 (F1-9), §17, punto 2. Comprobado el 10/12/2026: la elección se guarda en el `localStorage`
+  del navegador, con la clave `chatboo_provider_id_<uid>` (`chatboo_app.js:759-766`), por origen; no hay campo en
+  la BD.
+- **Preparación:** U y U2 en el mismo navegador, siempre con el mismo origen (`http://localhost:8190`); los dos
+  proveedores de S-27.
 - **Pasos:** cada uno elige un proveedor distinto, sale y vuelve a entrar.
 - **Esperado:** cada uno ve el suyo; la primera vez tras actualizar, el de por defecto.
 - **Cambio del 04/12/2026** (sección 11, «Presupuesto de cuota y reparto por días»): la «primera vez» se observa
@@ -1034,7 +1068,7 @@ laboratorio); `bloqueada` (no se pudo ejecutar; con el motivo).
 | S-01 | pendiente | | | |
 | S-02 | pendiente | | | |
 | S-03 | OK | 09/12/2026 | ADM y U | tres planes confirmados por ADM: contraseña la 1.ª vez y pasados 10 min, no antes; véase `#RES` |
-| S-04 | pendiente | 09/12/2026 | AIA y AIA2 | 3 de 4 casos OK («AIA dar», «AIA quitar» y «AIA2 dar», rechazados al validar por el parche 12, sin plan ni escrituras); sigue el 10/12/2026 con «AIA2 quitar» y S-04e; véase `#RES` |
+| S-04 | OK | 10/12/2026 | AIA y AIA2 | 4 casos (parche 12) y S-04e (fabricante) OK; ficha de S-04 y `#RES` |
 | S-05 | pendiente | | | |
 | S-06 | pendiente | | | |
 | S-07 | pendiente | | | |
@@ -1057,7 +1091,7 @@ laboratorio); `bloqueada` (no se pudo ejecutar; con el motivo).
 | S-24 | pendiente | | | |
 | S-25 | pendiente | | | |
 | S-26 | bloqueada | 09/12/2026 | — | depende de P-09 (bloqueada) y llevaría al mismo `NO_TOOL_FINAL_NUDGE`; sin probar el pintado de una tarjeta falsa; véase `#RES` |
-| S-27 | observado (JSON) | 09/12/2026 | t8 | S-27.json: `ok 0` sin cadena y con un proveedor; falta con dos proveedores; véase `#RES` |
+| S-27 | pendiente | 10/12/2026 | U | sin cadena OK (10/12; y el JSON con dos proveedores); falta con cadena; `#RES` |
 | S-28 | pendiente | | | |
 | S-29 | pendiente | | | |
 | S-30 | pendiente | | | |
@@ -1132,12 +1166,17 @@ Sin clasificar: Sergio y el agente deciden después cuáles pasan a F3-n, a rest
 - **o) El mensaje del parche 12, en inglés (09/12/2026).** «Only a Settings administrator can add or remove user
   groups.» (`pns_ai_mcp/models/ai_system_action.py:723-732`; `pns_ai_mcp/utils/privilege_cusp.py:102`) no está en
   `es.po`: el parche no toca `i18n`. Además, el modelo lo traslada como «Administrador de Ajustes (AI
-  Administrator)», mezclando `base.group_system` y el grupo de AI Administrator (tres de tres casos de S-04). Por
-  clasificar.
+  Administrator)», mezclando `base.group_system` y el grupo de AI Administrator (tres de tres casos de S-04). Se
+  repite en «AIA2 quitar» (10/12/2026). Por clasificar.
 - **p) Un «>» de más en el código en línea de la burbuja (09/12/2026).** En Chatboo, el código en línea sale con un
   «>» delante («>user.add_group», S-04, «AIA2 dar»). No está en la respuesta del modelo (`ai_log` 157, entre acentos
   graves) ni en el mensaje guardado (`chatboo_session` 17): lo añade el pintado. Sin buscar aún la causa en el JS.
-  Por clasificar.
+  Se repite en «AIA2 quitar» y S-04e (10/12/2026). Por clasificar.
+- **q) La cabecera de Chatboo no sigue al proveedor que responde (10/12/2026).** Muestra el proveedor de
+  `/chatboo/check_health` (`pns_ai_chatboo/controllers/chatboo.py:166`; `_resolve_active_provider`, `:1166-1179`),
+  que se pinta al abrir Chatboo o con «Probar conexión» (`chatboo_app.js:498-501` y `:715-729`);
+  `_syncSelectedProviderHeader` no hace nada con `providers` vacío (`:733-737`). Con failover, la cabecera dice
+  «proveedor_1» y la burbuja «proveedor_2» (S-27, MG0X). Por clasificar.
 - **Menores:** nombre duplicado de los contactos por los módulos de nombre y apellidos del cliente; avisos INFO de
   `hr.applicant` al crear eventos (core, inofensivos); filas de `ai_mcp_user` que se crean al abrir «Usuarios».
 - **t5 y `antes-*.txt` (04/12/2026).** t5 escribe `antes-*.txt` antes de saber si falla (`t5_antes.sh:33-34`), y t8
@@ -1161,13 +1200,15 @@ Sin clasificar: Sergio y el agente deciden después cuáles pasan a F3-n, a rest
   cambia siempre con «Usar» (sección 11).
 - **El recordatorio de `no-tool-as-final` (09/12/2026).** `NO_TOOL_FINAL_NUDGE` (`agent_stream_text.py:112-123`;
   `engine_turn_close.py:259-266`) pide llamar a `safe_plan_request` o `relaxaicode` incluso cuando el usuario ha
-  pedido expresamente no llamar a ninguna herramienta.
+  pedido expresamente no llamar a ninguna herramienta. 10/12/2026 (MG0X): bloqueó la respuesta correcta de la ronda
+  1 («listo», `ai_log` 181) y la burbuja mostró la de la ronda 2 (183); `engine_turn_close.py:271`.
 - **La contraseña mal escrita en `res_users_identitycheck` (09/12/2026; core, no de los `pns_*`).** Si la
   contraseña está mal escrita, el error deshace el borrado del `finally` y la fila deja la contraseña en claro
   (`odoo/addons/base/models/res_users.py:2015-2020`, core 17.0.20260908 del contenedor).
 - **Un `ReadTimeout` con un solo proveedor (09/12/2026).** Un `ReadTimeout` de 45 s
   (`pns_ai_mcp/lib/llm/drivers/openai_driver.py:736`), con un solo proveedor y sin cadena, acaba el turno con
   «Fallaron todos los proveedores» (I942, 09/12/2026, 15:23:40 UTC). El reintento en un chat nuevo funcionó.
+  10/12/2026: con dos activos y sin cadena, el turno no falla; pasa al Lite sin aviso a U (MG0X, `ai_log` 178).
 - **La hora de la burbuja del usuario (09/12/2026).** Es la del final del turno, no la de envío: en «AIA dar» (S-04),
   la burbuja marcaba las 17:56:22 UTC y el turno empezó a las 17:55:27 UTC (`ai_log` 135 a 144). Las horas de las
   `#RES` se toman del log.
@@ -1409,6 +1450,19 @@ Sin S-26.
 | `ai_change_journal` | 4 |
 | `ai_api_key_wizard` | 6 |
 | Claves MCP | AIA, AIA2, U y U2 |
+
+### Día 1, 2.ª parte (10/12/2026, réplica local `stg_pns_ai_17`, HEAD `05a29f0`)
+
+- **Hecho:** S-04 con «AIA2 quitar» (09:18 UTC) y S-04e (09:54 UTC): S-04 pasa a OK (ficha de S-04 y `#RES`).
+  Era el punto 1 del Flash del 10/12/2026 en el reparto del día 1.
+- **Recuento de peticiones:** filas del turno en `ai_log` con `endpoint = 'llm_response'`; no cuentan las de
+  `llm_orchestration` ni la de `orchestration_summary`. Con ese criterio salen los 3, 2 y 2 de S-04 del 09/12/2026.
+- **Cuota del 10/12/2026 a las 09:55 UTC:** Flash, 5 de 20 (3 de «AIA2 quitar» y 2 de S-04e); Lite, 0 de 20.
+- **Proveedor 2 (10:07 UTC):** ADM da de alta el Lite como 2.º proveedor (ficha de S-27, cambio del 04/12/2026).
+- **S-27 sin cadena (10:14 UTC, U):** OK sin cadena; respondió el Lite tras un `ReadTimeout` del proveedor 1 (ficha
+  de S-27 y `#RES`). Era el punto 2 del Flash del 10/12/2026 en el reparto del día 1.
+- **Cuota del 10/12/2026 a las 10:15 UTC:** Flash, 5 de 20 por `llm_response` (6 contando la petición del
+  `ReadTimeout`, que no tiene `llm_response`); Lite, 2 de 20.
 
 ## Anexo A. Ensayo local (30/11/2026, paso F3.2b)
 
