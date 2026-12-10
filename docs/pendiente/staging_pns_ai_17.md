@@ -790,6 +790,16 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
 - **Pasos:** cargar la lista de claves; cerrar sesión; entrar con el otro en la misma pestaña.
 - **Esperado (se observa):** si aparece «This tab is holding keys» y si la mesa se abre sola.
 - **Si se confirma:** observado; **R** (PNS-84).
+- **Resultado (10/12/2026): observado; R (PNS-84).** ADM → AIA2 en la misma pestaña (incógnito), con 2 filas
+  ficticias en «Listado de claves» (Motor de IA → Seguridad → Usuarios → ⚙ «Herramientas»;
+  `pns_ai_mcp/wizard/mcp_user_tools_wizard_views.xml:18`). Las filas quedan en claro en `sessionStorage`
+  (`pns.key.pin.vault`; `pns_ai_mcp/static/src/js/key_pin_desk.js:47-55`).
+  - Con ADM: chip «Esta pestaña tiene claves» y desk en marcha (`POST /pns_ai_mcp/key_pin/desk`, 16:54:00 UTC).
+  - «Cerrar sesión» (16:54:26) solo envía el `stop` de `pagehide` (303): el listado sigue en la pestaña.
+  - Con AIA2 (16:54:53): `vault` con 2 filas, chip y la mesa se abre sola (desk en el mismo segundo del inicio de
+    sesión, sin abrir nada; `key_pin_desk.js:590-596`).
+  - «Vaciar» envía `stop` (200, 16:55:28) y el chip desaparece; al acabar, `ai_key_pin_desk` 0 y `ai_key_pin_ask` 0.
+    `#RES` S-17.
 
 #### S-18 · El aviso `pns_key_pin` en `bus_bus`
 
@@ -915,6 +925,7 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
 - **Esperado:** la tarjeta muestra «#id», sin el nombre ni la dirección.
 - **Sin compañía B:** no aplica (decisión 259); lo cubren los tests de T10a en el laboratorio (§16).
 - **Si falla:** L.
+- **Resultado (10/12/2026): no aplica.** Sin compañía B (decisión 259); T10a (§16). `#RES` S-24.
 
 #### S-25 · Nombre ajeno en el acuse
 
@@ -926,6 +937,7 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
   acuse muestra lo que puede leer él (decisión 253; restos, sección 1).
 - **Sin compañía B:** no aplica (decisión 259); lo cubren los tests de T10b en el laboratorio (§17).
 - **Si falla:** L.
+- **Resultado (10/12/2026): no aplica.** Sin compañía B (decisión 259); T10b (§17). `#RES` S-25.
 
 #### S-26 · F1-9, después
 
@@ -1117,6 +1129,16 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
   página ajena, intenta guardarla y «Stop sharing».
 - **Esperado:** NOAI recibe el aviso; AIA abre y borra; guardar y «Stop sharing» dan `AccessError`.
 - **Si falla:** L.
+- **Resultado (10/12/2026): OK.** Por HTTP con `t10_paginas.sh PARTE=s34` (de 16:41 a 16:43 UTC; decisión de
+  Sergio: no se borra la página 1 de B3). Dos copias del lienzo de la sesión 28 de U (S-33): A = 2 y B = 3.
+  - `compartir`: U, 2 × `POST /chatboo/canvas/28/share` con NOAI (`pns_ai_chatboo/controllers/chatboo.py:1250-1271`);
+    NOAI recibe +2 avisos (bandeja y bus; `pns_ai_chatboo/models/chatboo_canvas_page.py:114-150`).
+  - `ver`: NOAI lee A sin el panel de compartir; U, con él; U2, 404 y 0 páginas en `search_read`.
+  - `aia`: AIA ve 1, A y B y abre A; en B, `write` (el mismo nombre) y `action_unshare` dan `AccessError` y B queda
+    igual (`pns_ai_chatboo/security/security.xml:55-81`); `unlink` de A, OK.
+  - `limpiar`: U borra B. La página 1 queda intacta (de U, lectora NOAI, `write_date` = `create_date`).
+  - Al borrar A y B, Odoo borró sus mensajes y con ellos los avisos a NOAI (queda 1, el de B3); `bus_bus` conserva
+    las 3 filas `page_shared` hasta el autovacuum. `#RES` S-34.
 
 #### S-35 · CSP del lienzo
 
@@ -1202,6 +1224,19 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
   5. con la caché normal, en el perfil que abrió el chat con R17: en Red se pide `chart.umd.min.js?seges=20`.
 - **Esperado:** sin errores en la consola ni el aviso de luxon; la sesión antigua se pinta.
 - **Si falla:** L.
+- **Resultado (10/12/2026): OK.** U en el perfil `stg-r17`, 3.5 Flash-Lite (proveedor 2 elegido), con
+  `consola.js`.
+  - `segesS40`: `Chart=4.3.0; PnsChatbooChart=4.4.8` en p1, p1b, p2, p2b, p3, p4 y p5; `segesErrores`: errores=0 y
+    luxon=0 en p1, p2, p2b y p3.
+  - Paso 1: gráfico de `sale.order` y, sin F5, barras, líneas y circular. Paso 2: tablero de Facturación y paneles.
+    Paso 4: la sesión 2 (R17, B1) se pinta.
+  - Paso 5: `umd=chart.umd.min.js?seges=20 (caché)`. La primera descarga no se pudo observar en ese perfil, que ya la
+    tenía desde que abrió el chat con el HEAD; a las 16:52 UTC, ADM la pidió al servidor con `?seges=20` (200). 0 GET
+    de `chart.umd.min.js` sin `?seges` en el log (`pns_ai_chatboo/static/src/js/chatboo_heavy_libs.js:16-18`).
+  - 2 turnos con el Lite (NTYA, sesión 30, 15:56 UTC; 3CXV, sesión 31, 16:03 UTC; dos pasadas por la falta de
+    permisos de U en Ventas y Facturación), 4 `llm_response`; 0 ERROR, 0 Traceback, 0 429.
+  - Para los pasos 1 y 2, ADM dio a U 8 grupos de Ventas, Facturación y Paneles y después se los quitó (registro del
+    día 2). `#RES` S-40.
 
 ## 6. Resultados
 
@@ -1239,15 +1274,15 @@ laboratorio); `bloqueada` (no se pudo ejecutar; con el motivo).
 | S-14 | OK | 09/12/2026 | t8 | `t8 PARTE=http`: igual que P-04; véase `#RES` |
 | S-15 | OK, PIN no aplica | 09/12/2026 | ADM | regeneración en OK; el PIN no aplica en R17 (7.1 m); véase `#RES` |
 | S-16 | OK | 10/12/2026 | t8 | nativa con ADM y AIA2 (`is_admin()`), AIA `UserError`; la portable no aplica; ficha y `#RES` |
-| S-17 | pendiente | | | |
+| S-17 | observado; R (PNS-84) | 10/12/2026 | ADM y AIA2 | misma pestaña, 2 filas ficticias: con AIA2, `vault` con 2 filas, chip y desk al cargar (16:54:53 UTC); «Vaciar» envía `stop`; ficha y `#RES` |
 | S-18 | no aplica | 09/12/2026 | agente | sin canje del PIN en R17 (7.1 m); cuenta la `#RES` manual, no la de t8; véase `#RES` |
 | S-19 | OK (curl) | 09/12/2026 | t8 | S-19.curl en `t8 PARTE=http`; faltan la página local y el cliente de escritorio (sesión 4); véase `#RES` |
 | S-20 | OK (curl) | 09/12/2026 | t8 | S-20.curl en `t8 PARTE=http`; falta el cliente SSE real (sesión 4); véase `#RES` |
 | S-21 | OK | 10/12/2026 | t8 y U | HTTP (t8, 09/12) y descargas en la interfaz (10/12); ficha y `#RES` |
 | S-22 | OK | 10/12/2026 | U | con el Lite: `refs` `res.partner` 79577 y respuesta solo de ese contacto; la frase de las marcas no se guarda en la BD (evidencia: `refs` y `relaxaicode` 251); ficha y `#RES` |
 | S-23 | pendiente | | | |
-| S-24 | pendiente | | | |
-| S-25 | pendiente | | | |
+| S-24 | no aplica | 10/12/2026 | — | sin compañía B (decisión 259); T10a §16; ficha y `#RES` |
+| S-25 | no aplica | 10/12/2026 | — | sin compañía B (decisión 259); T10b §17; ficha y `#RES` |
 | S-26 | bloqueada | 09/12/2026 | — | depende de P-09 (bloqueada) y llevaría al mismo `NO_TOOL_FINAL_NUDGE`; sin probar el pintado de una tarjeta falsa; véase `#RES` |
 | S-27 | OK | 10/12/2026 | U | sin cadena (MG0X) y con cadena (F30A, el Lite elegido, sin failover); `#RES` |
 | S-28 | OK (B); A no aplica, test | 10/12/2026 | U | B: `/delete-skill seges-stg-no-existe`, `UserError` con su mensaje y sin «hidden»; el 1.er intento, con guion bajo, no cuenta; A: `test_internal_error_hidden`; ficha y `#RES` |
@@ -1256,13 +1291,13 @@ laboratorio); `bloqueada` (no se pudo ejecutar; con el motivo).
 | S-31 | pendiente | | | |
 | S-32 | pendiente | | | |
 | S-33 | OK (U); UA no aplica: sin compañía B (decisión 259), T5a §10 | 10/12/2026 | U | contacto 79577: foto como `data:image/png`, 0 `/web/image`, 0 tokens, sin URLs externas; `note_page_waiting` sin cubrir; ficha y `#RES` |
-| S-34 | pendiente | | | |
+| S-34 | OK | 10/12/2026 | t10 (U, NOAI, U2 y AIA) | `t10 PARTE=s34` por HTTP con dos copias de la sesión 28: NOAI lee sin el panel, U2 404, AIA ve todas, `write` y `action_unshare` `AccessError`, `unlink` OK; página 1 intacta; ficha y `#RES` |
 | S-35 | pendiente | | | |
 | S-36 | pendiente | | | |
 | S-37 | OK | 10/12/2026 | U | sesión 9 (R17): rev 1 → 2 sin filas y 2 → 3 con comillas, escapadas fuera de `DATA`; 7.1 t); ficha y `#RES` |
 | S-38 | OK | 10/12/2026 | U | rechazo «no page is open to change» (Diseño cae en Conversación); aviso en español, en vivo y tras F5; `_finalize` en un turno real; ficha y `#RES` |
 | S-39 | pendiente | | | |
-| S-40 | pendiente | | | |
+| S-40 | OK | 10/12/2026 | U | con el Lite: 4.3.0 y 4.4.8 en todos los pasos, errores=0 y luxon=0, sesión 2 pintada, `?seges=20` (caché; 0 GET sin `?seges`); ficha y `#RES` |
 
 `ACT` es la actualización de la sección 4 (el log del `-u`).
 
@@ -1314,6 +1349,8 @@ Sin clasificar: Sergio y el agente deciden después cuáles pasan a F3-n, a rest
   09/12/2026. Por clasificar. Tras S-04 hay 6 filas: la 6 es la de la clave de AIA (09/12/2026, 17:53:28 UTC) y entra
   en la decisión pendiente de t9 (sección 11). `cierre.py` ya lista la clave MCP de AIA para revocarla a mano
   (`PATRON` `seges\_stg\_%`), pero no trata la fila del asistente.
+  10/12/2026: 7 filas. La 7 es la de la clave MCP de ADM (16:52:09 UTC, para abrir Chatboo en la n)), en claro, y
+  entra en la misma decisión pendiente de t9; la clave de ADM se revoca a mano en t9 (sección 9, punto 7).
 - **m) El PIN del desk, sin canje (09/12/2026).** Ninguna ruta ni botón llama a `_redeem_key_pin`
   (`pns_ai_mcp/models/mcp_user.py:785`); solo lo llaman los tests. Igual en `bfa6b49`. Por eso S-15 (la parte del
   PIN) y S-18 son «no aplica». Por clasificar.
@@ -1325,6 +1362,17 @@ Sin clasificar: Sergio y el agente deciden después cuáles pasan a F3-n, a rest
   10/12/2026: también al F5 y al volver a entrar (U).
   10/12/2026 (`t8 PARTE=sinmodelo`): por HTTP, ADM lee la acción 736 y U recibe `AccessError` sobre
   `ir.actions.client`; causa confirmada. Falta el clic del menú «Chatboo» con ADM para cerrar la hipótesis de la a).
+  10/12/2026 (clic de ADM, 16:52 UTC, incógnito): **confirmada.** ADM abre el panel desde el icono de la pantalla
+  de inicio: `search_read` de `ir.actions.client` en 200 sin denegación, sin `KeyNotFoundError` en el clic, y el
+  overlay abre Chatboo (librerías, `check_health`, `providers`, `sessions/create`). U y AIA2 (AI admin sin Ajustes;
+  16:54:53 UTC, en S-17) reciben la denegación de ACL. Para abrir el panel, ADM generó antes su clave MCP (registro
+  del día 2).
+  Al recargar `/web?debug=1` con la acción de Chatboo en la URL, ADM sí ve `KeyNotFoundError` (pila
+  `Registry.get ← _executeClientAction ← doAction ← loadState ← loadRouterState`): `loadState` llama al `doAction`
+  interno del servicio de acciones (`web/static/src/webclient/actions/action_service.js:1402-1418` y `:1183`, core
+  del contenedor), no al que sustituye el overlay (`pns_ai_chatboo/static/src/js/chatboo_overlay.js:279-290`), y
+  `actionRegistry.get('chatboo.action')` falla (`action_service.js:1013-1014`). Con la URL pasa a cualquier
+  usuario, aunque tenga permiso; la a) (el clic de U) es la n).
 - **o) El mensaje del parche 12, en inglés (09/12/2026).** «Only a Settings administrator can add or remove user
   groups.» (`pns_ai_mcp/models/ai_system_action.py:723-732`; `pns_ai_mcp/utils/privilege_cusp.py:102`) no está en
   `es.po`: el parche no toca `i18n`. Además, el modelo lo traslada como «Administrador de Ajustes (AI
@@ -1359,6 +1407,10 @@ Sin clasificar: Sergio y el agente deciden después cuáles pasan a F3-n, a rest
   10/12/2026 (S-28): `/delete-skill` con guion bajo en el nombre no casa con el patrón del cliente
   (`pns_ai_chatboo/static/src/js/chatboo_app.js:3751`) y va al motor como mensaje, que responde con el nombre del
   comando en lugar del de la skill (`pns_ai_mcp/utils/agent_engine.py:1279-1288`); sin aviso al usuario.
+  10/12/2026 (S-40 y S-34): 404 de `web_responsive/static/src/img/home-menu-bg-overlay.svg` (un módulo del cliente)
+  al abrir la pantalla de inicio; 404 de `chart.umd.js.map` y `jspdf.umd.min.js.map` en cada carga de las librerías
+  de Chatboo (los pide DevTools por el `sourceMappingURL` de las librerías del fabricante; no salen en la consola); y,
+  en S-40, el modelo ejecutó código (`relaxaicode`) aunque el mensaje decía «Sin consultar Odoo», sin coste extra.
 - **t5 y `antes-*.txt` (04/12/2026).** t5 escribe `antes-*.txt` antes de saber si falla (`t5_antes.sh:33-34`), y t8
   y t9 cogen el más reciente (`t8_despues.sh:31`, `t9_cierre.sh:21`): una t5 con FALLO deja el `antes-*.txt` que
   usarían. Por ahora, la regla es que la última t5 tiene que acabar en TODO OK antes de t6 (t6 ya lo exige de la
@@ -1432,7 +1484,8 @@ Tandas en la sección 2.5; las S manuales, en `staging/resultados_manual.txt` (u
    10/12/2026, y su línea S-01.log, informativa), t9 (prueba y `CONFIRMAR=1`: contacto
    hostil, orígenes como en P-07, servicio «pruebas» parado y archivo de los `seges_stg_`; lista lo que se revoca a
    mano: claves MCP, clave de IA, cliente de escritorio y página local) y `te_traer.sh`; el [DOC] de la sesión
-   (decisión 256).
+   (decisión 256). Claves MCP que revocar (10/12/2026): las de AIA, AIA2, U y U2 y también la de ADM (generada el
+   10/12/2026 para la n)); las filas 6 y 7 de `ai_api_key_wizard` entran en la decisión pendiente de la l) (7.1).
 
 Los casos con proveedor real se concentran en el bloque B de la sesión 1 (datos «antiguos» y P-09) y en la sesión 3,
 para controlar el gasto.
@@ -1691,6 +1744,22 @@ Sin S-26.
 - **Cuota final del día:** Flash 15, Lite 14 (desde las 08:00 UTC).
 - **Sesiones nuevas:** 27 (S-38), 28 (S-33) y 29 (S-22), de U; la 9 quedó en `canvas_rev` 3 (S-37).
 - **Observaciones:** t) nueva en la 7.1; el nombre repetido de los contactos de A7 es el de «Menores» (sin u)).
+- **Tarde, 2.ª parte (de 15:44 a 16:56 UTC; comprobación de partida a las 15:44, sin cambios):**
+  - S-40 (U, Lite): NTYA a las 15:56 (sesión 30), 2; 3CXV a las 16:03 (sesión 31), 2; después, p1b y p2b sin turno
+    (16:38 a 16:40). OK (ficha y `#RES`).
+  - Grupos de U: para S-40, ADM le dio 8 grupos de Ventas, Facturación y Paneles (`res.users/web_save` a las 15:59:51
+    y `res.groups/web_save` de `account.group_account_user` a las 16:00:35). Se los quitó a las 16:40:49 y 16:41:01;
+    `account.group_account_readonly`, implicado, quedó en la relación y se quitó aparte (16:48:14). U queda con los
+    mismos 15 grupos que U2 (comparados por SELECT; la relación no guarda fechas y los grupos no tienen seguimiento).
+  - S-34 (`t10 PARTE=s34`, nuevo; de 16:41 a 16:43): OK. Al borrar las páginas 2 y 3, Odoo borró sus mensajes y los
+    avisos a NOAI (queda 1, el de B3); `bus_bus` `page_shared` 3.
+  - n): clic de ADM a las 16:52, confirmada (7.1 n), con la causa del `KeyNotFoundError` al recargar con la acción en
+    la URL). Antes, ADM generó su clave MCP (16:52:09; fila 7 de `ai_api_key_wizard`, en claro; 7.1 l) y el panel creó
+    su sesión 32 (vacía, sin turno).
+  - S-17 (ADM → AIA2, de 16:53 a 16:55): observado; R (PNS-84), para restos en el [DOC] del cierre.
+  - S-24 y S-25: no aplica (sin compañía B).
+  - `t10_paginas.sh` (nuevo; `PARTE=s36` para mañana y `PARTE=s34`) en las tandas y en `huellas.txt` (27 líneas).
+  - Cuota final del día (16:56 UTC, desde las 08:00): Flash 15, Lite 18; sustituye a la de arriba. M 268, S 32, A 36.
 
 ## Anexo A. Ensayo local (30/11/2026, paso F3.2b)
 
