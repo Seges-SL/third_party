@@ -882,6 +882,19 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
 - **Pasos:** marcar filas y dar una orden.
 - **Esperado:** la respuesta usa esos registros (el comportamiento del fabricante).
 - **Si falla:** L.
+- **Resultado (10/12/2026): OK.** U, 3.5 Flash-Lite (proveedor 2 elegido; cadena 1 → 2), chat nuevo (sesión 29).
+  - Turno E409 (14:10 UTC; `ai_log` 238 a 247; 3 `llm_response`): tabla de los 2 `seges_stg_foto_*` (79576 y
+    79577) con `o_ai_namelink`.
+  - Fila de 79577 marcada y orden «Del contacto marcado, dime solo su id y su nombre» (turno VZVW, 14:43 UTC;
+    `ai_log` 248 a 254; 2 `llm_response`): `refs` del POST `/chatboo/stream` = `res.partner` 79577; respuesta solo
+    de ese contacto (79577, `seges_stg_foto_2`; pie `gemini-3.5-flash-lite`); `marked_refs` vacío tras el turno;
+    sin failover; 0 ERROR.
+  - La frase de las marcas (`pns_ai_mcp/utils/record_marks.py:19-23` y `:72-83`) va solo en el mensaje al motor, en
+    memoria (`pns_ai_chatboo/models/chatboo_async_request.py:289-296`); no se guarda en la BD (ni `user_prompt` ni
+    `prompt_data`). Evidencia: los `refs` y el `relaxaicode` 251, que escribe el 79577 sin buscar el nombre ni
+    mencionar el 79576. `#RES` S-22.
+  - El nombre de los contactos sale repetido (también en el `label` de `refs`): es el `name` guardado, no del parche
+    (ficha de S-33).
 
 #### S-23 · Marca con un `href` cambiado
 
@@ -981,6 +994,10 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
   borra filas de proveedores archivados (`ai_provider.py:711-718`; `ai_agent.py:99-103` y `:333-360`). Estado:
   cadena solo con el proveedor 1. Para volver a usar el Lite: desarchivarlo y volver a crear la fila (sin «Probar
   conexión»).
+- **Reactivación del Lite (10/12/2026, día 2).** ADM desarchivó el proveedor 2 a las 14:07:07 UTC y volvió a crear la
+  fila de la cadena a las 14:07:19: `ai_agent_provider` id 3 (agente 3, proveedor 2, priority 1, 45/120 s,
+  `skip_sync_fallback` f, activa); cadena 1 → 2. Sin «Probar conexión» (ninguna fila nueva en `ai_log`). Se archiva
+  en t9, **solo desde Proveedores** y sin volver a guardar el formulario del agente con el Lite archivado.
 - **Si falla:** L.
 
 #### S-28 · Errores internos ocultos
@@ -1059,6 +1076,17 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
   anota (cubre el hueco de `note_page_waiting` con el 26).
 - **Sin compañía B:** la segunda parte no aplica (decisión 259); la cubren los tests de T5a (§10).
 - **Si falla:** L.
+- **Resultado (10/12/2026): OK (U); la parte de UA no aplica** (sin compañía B, decisión 259; T5a §10). U, 3.6 Flash,
+  chat nuevo (sesión 28; turno Z79E, 13:57 UTC; `ai_log` 232 a 237), página con el contacto 79577
+  (`seges_stg_foto_2`, png): la foto incrustada como `data:image/png` (en `const DATA` y en la tabla oculta
+  `#pns-page-rows`), 0 `/web/image`, 0 tokens `pns-img:`, sin URLs externas; 2 `llm_response` (1 de Design);
+  0 ERROR. El 79576 (`seges_stg_foto_1`) no se usó: su imagen es un ICO, que el fabricante no convierte en foto
+  (`pns_ai_chatboo/models/chatboo_canvas.py:750-768`). No pasó por «en espera»: `note_page_waiting` con el 26 sigue
+  sin cubrir. `#RES` S-33.
+  - El nombre de los contactos de A7 sale repetido («seges_stg_foto_2, seges_stg_foto_2»): no es del parche ni del
+    modelo ni del `display_name` de la 17; es el `name` guardado desde su alta (30/11/2026), que componen
+    `partner_firstname` y `partner_second_lastname` del cliente (`partner_names_order` = `last_first_comma`, con
+    `lastname2` = `firstname`). Es el de «Menores» en la 7.1.
 
 #### S-34 · Páginas compartidas
 
@@ -1095,6 +1123,16 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
 - **Pasos:** editarla sin filas; poner un valor con `"`.
 - **Esperado:** se edita; el valor se ve con sus comillas.
 - **Si falla:** L.
+- **Resultado (10/12/2026): OK.** U, 3.6 Flash, sesión 9 de U (antes: `canvas_rev` 1, abierta, con `const DATA` y
+  su fila).
+  - Sin filas (turno 0Y8D, 13:42 UTC; `ai_log` 210 a 216): rev 1 → 2, fondo verde y la fila conservada (el
+    servidor vuelve a escribir el `DATA` de la página; `pns_ai_chatboo/models/chatboo_session.py:1123-1146`).
+  - Con un valor con comillas (turno FP0V, 13:45 UTC; `ai_log` 217 a 223): rev 2 → 3; el valor, con `\"`, solo en
+    `const DATA`; las copias del servidor (el `var ROWS` del script `pns-page-rows-watch`, la tabla oculta
+    `#pns-page-rows` con `&quot;` y `const TITLE`) van escapadas; 0 comillas sin escapar fuera de `DATA`.
+  - 0 «No page was built»; 3 + 3 `llm_response` (1 del turno y 2 de Design en cada uno: «edit mixed figures into
+    the page; kept the layout» y «design mixed figures into the template…; asking again»); 0 ERROR.
+  - La cabecera visible pasó a ser el valor de la fila: observación t) de la 7.1. `#RES` S-37.
 
 #### S-38 · Aviso de página rechazada
 
@@ -1105,6 +1143,18 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
   (`es.po`: «No se ha creado la página. El motivo está en el Historial IA.») y si se ve `_finalize` en el log del
   turno real (hueco de T5b).
 - **Si sale en inglés:** observado; **R**. **Si falla lo demás:** L.
+- **Resultado (10/12/2026): OK.** U, 3.6 Flash. «Un agente sin Design» no rechaza la página: el agente 3
+  (`pns_ai_chatboo`) y los dos proveedores solo tienen el rol Conversación, y el rol Diseño cae en él
+  (`use_fallback`; `pns_ai_mcp/models/ai_execution_engine.py:268-286`); B4 creó su página así. Sin tocar el
+  fallback (decisión de Sergio), el rechazo es otro del mismo camino: en un chat nuevo sin lienzo (sesión 27; turno
+  YXNU, 13:48 UTC; `ai_log` 224 a 231), editar «la página abierta» deja «No page was built: no page is open to
+  change» (`pns_ai_chatboo/models/chatboo_canvas.py:1037-1043`).
+  - El aviso sale en español («No se ha creado la página. El motivo está en el Historial IA.»), en línea llana, en
+    vivo y tras F5: está en `response` (`chatboo_async_request` 30) y en `messages` de la sesión 27.
+  - Evidencia negativa: los turnos 0Y8D y FP0V de S-37 construyen página y no llevan el aviso (sin el paso del turno
+    que crea la página, por la cuota).
+  - `_finalize` se ejecutó en un turno real (el aviso solo lo añade su rama del parche 34), sin línea propia en el
+    log: solo escribe en él cuando falla. 2 `llm_response`, 0 de Design; 0 ERROR. `#RES` S-38.
 
 #### S-39 · Regresión del lienzo
 
@@ -1173,7 +1223,7 @@ laboratorio); `bloqueada` (no se pudo ejecutar; con el motivo).
 | S-19 | OK (curl) | 09/12/2026 | t8 | S-19.curl en `t8 PARTE=http`; faltan la página local y el cliente de escritorio (sesión 4); véase `#RES` |
 | S-20 | OK (curl) | 09/12/2026 | t8 | S-20.curl en `t8 PARTE=http`; falta el cliente SSE real (sesión 4); véase `#RES` |
 | S-21 | OK | 10/12/2026 | t8 y U | HTTP (t8, 09/12) y descargas en la interfaz (10/12); ficha y `#RES` |
-| S-22 | pendiente | | | |
+| S-22 | OK | 10/12/2026 | U | con el Lite: `refs` `res.partner` 79577 y respuesta solo de ese contacto; la frase de las marcas no se guarda en la BD (evidencia: `refs` y `relaxaicode` 251); ficha y `#RES` |
 | S-23 | pendiente | | | |
 | S-24 | pendiente | | | |
 | S-25 | pendiente | | | |
@@ -1184,12 +1234,12 @@ laboratorio); `bloqueada` (no se pudo ejecutar; con el motivo).
 | S-30 | pendiente | | | |
 | S-31 | pendiente | | | |
 | S-32 | pendiente | | | |
-| S-33 | pendiente | | | |
+| S-33 | OK (U); UA no aplica: sin compañía B (decisión 259), T5a §10 | 10/12/2026 | U | contacto 79577: foto como `data:image/png`, 0 `/web/image`, 0 tokens, sin URLs externas; `note_page_waiting` sin cubrir; ficha y `#RES` |
 | S-34 | pendiente | | | |
 | S-35 | pendiente | | | |
 | S-36 | pendiente | | | |
-| S-37 | pendiente | | | |
-| S-38 | pendiente | | | |
+| S-37 | OK | 10/12/2026 | U | sesión 9 (R17): rev 1 → 2 sin filas y 2 → 3 con comillas, escapadas fuera de `DATA`; 7.1 t); ficha y `#RES` |
+| S-38 | OK | 10/12/2026 | U | rechazo «no page is open to change» (Diseño cae en Conversación); aviso en español, en vivo y tras F5; `_finalize` en un turno real; ficha y `#RES` |
 | S-39 | pendiente | | | |
 | S-40 | pendiente | | | |
 
@@ -1276,8 +1326,15 @@ Sin clasificar: Sergio y el agente deciden después cuáles pasan a F3-n, a rest
   de la cadena detrás (`pns_ai_mcp/utils/agent_engine.py:1060-1065`); `get_providers_for_agent` con `provider_id`
   (`ai_execution_engine.py:288-295`) solo lo usa la comprobación previa (`chatboo.py:932-934`). Si el elegido falla,
   el turno pasa al otro y gasta su cuota. No observado aún. Por clasificar.
+- **t) La cabecera visible de la página la escribe Design (10/12/2026).** Al volver a maquetar, la cabecera visible
+  de la página la escribe Design (`const TITLE`) y puede no coincidir con `canvas_title`, que no cambia (S-37:
+  «Página seges_stg_fondo_azul» y después el valor de la fila). Con filas y sin título, `bind_title` queda vacío y
+  el servidor no vuelve a escribir `TITLE` (`pns_ai_chatboo/models/chatboo_session.py:1123-1126` y `:1225-1230`). Sin
+  riesgo: va escapada como JSON y se pinta con `textContent`. Por clasificar.
 - **Menores:** nombre duplicado de los contactos por los módulos de nombre y apellidos del cliente; avisos INFO de
   `hr.applicant` al crear eventos (core, inofensivos); filas de `ai_mcp_user` que se crean al abrir «Usuarios».
+  10/12/2026: también en los contactos de A7 (S-33 y S-22): `partner_firstname` y `partner_second_lastname`, con
+  `partner_names_order` = `last_first_comma` y `lastname2` = `firstname`, guardan `name` = «X, X».
 - **t5 y `antes-*.txt` (04/12/2026).** t5 escribe `antes-*.txt` antes de saber si falla (`t5_antes.sh:33-34`), y t8
   y t9 cogen el más reciente (`t8_despues.sh:31`, `t9_cierre.sh:21`): una t5 con FALLO deja el `antes-*.txt` que
   usarían. Por ahora, la regla es que la última t5 tiene que acabar en TODO OK antes de t6 (t6 ya lo exige de la
@@ -1367,6 +1424,9 @@ prueba»:
 Se cubren aquí en parte, si se dan: los subtests de `mass_mailing_sms`, `crm_iap_mine` y `l10n_in_*` (S-13, si
 P-01 los muestra), `note_page_waiting` con el 26 (S-33, si la página pasa por «en espera») y `_finalize` en un turno
 real (S-38).
+
+10/12/2026: `_finalize` en un turno real, ejecutado (S-38), sin línea propia en el log; `note_page_waiting` con el
+26, sin cubrir (S-33 no pasó por «en espera»).
 
 ## 11. Registro fechado
 
@@ -1592,6 +1652,17 @@ Sin S-26.
 - **Para t9:** transitorias de importación: usuarios 5, proveedores 3; sus adjuntos, 8.
 - **`resultados_manual.txt`:** copias unidas (75 líneas; sesión 1 del repo y resultados desde el 09/12 de tandas;
   retirado un «pendiente» intermedio de S-04).
+- **Casos con modelo (tarde, UTC; peticiones por `llm_response`):**
+  - S-37 (U, Flash): 0Y8D a las 13:42, 3 (2 de Design); FP0V a las 13:45, 3 (2 de Design). OK.
+  - S-38 (U, Flash): YXNU a las 13:48, 2 (0 de Design). OK; sin el turno que crea la página (la evidencia negativa
+    son 0Y8D y FP0V).
+  - S-33 (U, Flash): Z79E a las 13:57, 2 (1 de Design). OK (U); la parte de UA no aplica.
+  - Lite reactivado por ADM a las 14:07 UTC: proveedor 2 activo; cadena 1 → 2 (fila id 3, prioridad 1, 45/120);
+    se archiva en t9, solo desde Proveedores (ficha de S-27).
+  - S-22 (U, Lite): E409 a las 14:10, 3; VZVW a las 14:43, 2. OK; sin failover.
+- **Cuota final del día:** Flash 15, Lite 14 (desde las 08:00 UTC).
+- **Sesiones nuevas:** 27 (S-38), 28 (S-33) y 29 (S-22), de U; la 9 quedó en `canvas_rev` 3 (S-37).
+- **Observaciones:** t) nueva en la 7.1; el nombre repetido de los contactos de A7 es el de «Menores» (sin u)).
 
 ## Anexo A. Ensayo local (30/11/2026, paso F3.2b)
 

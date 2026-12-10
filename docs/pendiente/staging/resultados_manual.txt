@@ -29,14 +29,10 @@
 #RES|S-11|pendiente|
 #RES|S-30|pendiente|
 #RES|S-13|pendiente|crm_iap_mine instalado: repetir con sus métodos de §9
-#RES|S-22|pendiente|
 #RES|S-23|pendiente|
 #RES|S-31|pendiente|interfaz (el log, en t8 PARTE=log)
-#RES|S-33|pendiente|
 #RES|S-35|pendiente|
 #RES|S-36|pendiente|
-#RES|S-37|pendiente|
-#RES|S-38|pendiente|
 #RES|S-39|pendiente|interfaz (el log, en t8 PARTE=log)
 #RES|S-40|pendiente|pasos 1 a 5 con consola.js
 #RES|S-34|pendiente|U comparte con NOAI
@@ -73,3 +69,7 @@
 #RES|S-08|OK|10/12/2026, t8 PARTE=sinmodelo por HTTP (solo lectura): default_get de «This month» (ai.provider.usage.wizard) del proveedor 1: ADM OK; U AccessError (parche 33); ai_provider_usage_wizard 0. Cubre la parte de ADM y la de U
 #RES|S-16|OK|10/12/2026, t8 PARTE=sinmodelo, shell con ROLLBACK: export_data (nativa) de ai.api.key.wizard (6 filas reales: generated_key llena en 6, manual_key en 0) y de ai.key.pin.ask (1 fila ficticia con pin y supplied_key): ADM y AIA2 exportan por is_admin() (base.group_erp_manager; ninguno tiene base.group_allow_export) y salen vacíos generated_key, manual_key, mcp_user_id/mcp_api_key_hash, pin y supplied_key; mcp_user_id/login lleno (control); AIA, UserError. manual_key sin filas reales (mismo camino). La portable no aplica: no hay camino en el código
 #RES|n|observado|10/12/2026, t8 PARTE=sinmodelo por HTTP: search_read de ir.actions.client chatboo.*: ADM lee [736]; U AccessError (confirma la causa de la n); falta el clic del menú «Chatboo» con ADM (hipótesis de la a): KeyNotFoundError del menú, 7.1)
+#RES|S-37|OK|10/12/2026, U, 3.6 Flash, sesión 9 de U (página «fondo azul» de R17, canvas_rev 1), parche 29: turno 0Y8D (13:42 UTC; ai_log 210 a 216) sin filas: rev 1→2, fondo verde y la fila conservada; turno FP0V (13:45 UTC; ai_log 217 a 223) con un valor con comillas: rev 2→3, el valor con «\"» solo en const DATA; las copias del servidor (var ROWS del watch, tabla oculta #pns-page-rows con &quot; y const TITLE) escapadas; 0 comillas sin escapar fuera de DATA; 0 «No page was built»; 3+3 llm_response (1 del turno y 2 de Design cada uno: «edit mixed figures… kept the layout» y «asking again»); 0 ERROR; observación t) de la 7.1
+#RES|S-38|OK|10/12/2026, U, 3.6 Flash, chat nuevo sin lienzo (sesión 27; turno YXNU, 13:48 UTC; ai_log 224 a 231): rechazo «No page was built: no page is open to change» (sin Design no es posible: el rol Diseño cae en Conversación, use_fallback); aviso del parche 34 en español («No se ha creado la página. El motivo está en el Historial IA.»), en línea llana, en vivo y tras F5 (en response de chatboo_async_request 30 y en messages de la sesión 27); 2 llm_response, 0 de Design; evidencia negativa: los turnos 0Y8D y FP0V de S-37 construyen página sin el aviso; _finalize ejecutado en un turno real, sin línea propia en el log (hueco de T5b); 0 ERROR
+#RES|S-33|OK (U)|10/12/2026, U, 3.6 Flash, chat nuevo (sesión 28; turno Z79E, 13:57 UTC; ai_log 232 a 237): página con el contacto 79577 (seges_stg_foto_2, png): la foto incrustada como data:image/png (en const DATA y en la tabla oculta #pns-page-rows), 0 /web/image, 0 tokens pns-img:, sin URLs externas, el 79576 fuera; 2 llm_response (1 de Design); 0 ERROR; el 79576 no se usa (ICO: el fabricante no lo convierte); la parte de UA no aplica (sin compañía B, decisión 259; T5a §10); note_page_waiting sigue sin cubrir (no pasó por «en espera»)
+#RES|S-22|OK|10/12/2026, U, 3.5 Flash-Lite (proveedor 2 elegido; cadena 1 → 2), chat nuevo (sesión 29): turno E409 (14:10 UTC; ai_log 238 a 247; 3 llm_response) con la tabla de los 2 seges_stg_foto_* con o_ai_namelink; fila de 79577 marcada y turno VZVW (14:43 UTC; ai_log 248 a 254; 2 llm_response): refs del POST /chatboo/stream = res.partner 79577; respuesta solo de ese contacto (79577, seges_stg_foto_2; pie gemini-3.5-flash-lite); marked_refs vacío tras el turno; sin failover; 0 ERROR. La frase de las marcas no se guarda en la BD: evidencia, los refs y el relaxaicode 251, que escribe el 79577 sin buscar el nombre ni mencionar el 79576
