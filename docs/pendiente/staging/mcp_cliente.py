@@ -12,7 +12,8 @@ Se lanza desde la copia de las tandas ($STG_TRABAJO/tandas), con la contraseña 
 Cada modo: initialize, notifications/initialized, tools/list y tools/call de relaxaicode con
 ``result = 1 + 1`` (Python en Odoo con rollback; no llama al proveedor de IA). En sse: GET /mcp/sse,
 evento ``endpoint`` (JSON {"url": …}, el formato del fabricante desde R17, o texto), misma procedencia
-y ruta /mcp/message; las peticiones van por POST a esa URL (202) y las respuestas llegan por el flujo,
+y ruta /mcp/message o /mcp/<agente>/message (session_store.py:130-133: sin agente en la ruta, el de
+/mcp es pns_ai_mcp); las peticiones van por POST a esa URL (202) y las respuestas llegan por el flujo,
 que se cierra al final. La clave (cabecera X-MCP-API-Key, main.py:449) se pide con getpass y solo
 vive en memoria: ni argv, ni entorno, ni archivos, ni procesos hijos. En pantalla y en la salida
 (salidas/tmcp-<modo>-<fecha>.txt, con su huella en indice.txt): códigos HTTP, recuentos, booleanos y
@@ -332,11 +333,14 @@ def modo_sse(base, clave, prueba):
         info("formato del evento endpoint: %s" % formato)
         u, b = urlsplit(url), urlsplit(base)
         chk("URL de mensajes: misma procedencia", (u.scheme, u.netloc) == (b.scheme, b.netloc), True)
-        chk("URL de mensajes: ruta /mcp/message", u.path, "/mcp/message")
+        m = re.fullmatch(r"/mcp/(?:([A-Za-z0-9_.-]+)/)?message", u.path)
+        chk("URL de mensajes: ruta /mcp/message o /mcp/<agente>/message", m is not None, True)
+        agente = (m.group(1) if m else None) or "-"
+        info("agente en la ruta de mensajes: %s" % agente)
         chk("URL de mensajes: con session", "session" in parse_qs(u.query), True)
         corte("URL de mensajes")
         cab = dict(cab_k, **{"Content-Type": "application/json"})
-        sal("== 4. POST a /mcp/message (respuestas por el flujo)")
+        sal("== 4. POST a la URL de mensajes (respuestas por el flujo)")
         res = {}
         for ident, metodo, params in ((1, "initialize", p_initialize("2024-11-05")),
                                       (None, "notifications/initialized", {}),
@@ -361,9 +365,9 @@ def modo_sse(base, clave, prueba):
         hilo.join(5)
         sal("== 6. Flujo cerrado (hilo lector terminado: %s)" % ("si" if not hilo.is_alive() else "no"))
     chk("hilo lector terminado", hilo.is_alive(), False)
-    return "sse (GET /mcp/sse, sin Origin): ACAO 1 (*); endpoint %s, mismo origen y /mcp/message; " \
+    return "sse (GET /mcp/sse, sin Origin): ACAO 1 (*); endpoint %s, mismo origen y %s; " \
            "initialize, initialized, tools/list %d y tools/call relaxaicode = 2 por el flujo; " \
-           "cerrado" % (formato, nt)
+           "cerrado" % (formato, u.path, nt)
 
 
 def guardar(trabajo, nombre):

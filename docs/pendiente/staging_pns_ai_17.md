@@ -1399,8 +1399,8 @@ laboratorio); `bloqueada` (no se pudo ejecutar; con el motivo).
 | S-16 | OK | 10/12/2026 | t8 | nativa con ADM y AIA2 (`is_admin()`), AIA `UserError`; la portable no aplica; ficha y `#RES` |
 | S-17 | observado; R (PNS-84) | 10/12/2026 | ADM y AIA2 | misma pestaña, 2 filas ficticias: con AIA2, `vault` con 2 filas, chip y desk al cargar (16:54:53 UTC); «Vaciar» envía `stop`; ficha y `#RES` |
 | S-18 | no aplica | 09/12/2026 | agente | sin canje del PIN en R17 (7.1 m); cuenta la `#RES` manual, no la de t8; véase `#RES` |
-| S-19 | OK (curl) | 09/12/2026 | t8 | S-19.curl en `t8 PARTE=http`; faltan la página local y el cliente de escritorio (sesión 4); véase `#RES` |
-| S-20 | OK (curl) | 09/12/2026 | t8 | S-20.curl en `t8 PARTE=http`; falta el cliente SSE real (sesión 4); véase `#RES` |
+| S-19 | OK; R (resto de F1-6) | 11/12/2026 | Sergio (U), t8 y `mcp_cliente.py` | curl (t8, 09/12); página en `127.0.0.1:8765`: una ACAO con su origen; Claude Code en http (3 herramientas) y `mcp_cliente.py` en http; `localhost` rechazado con 403 (que la página lo lea es el resto R de F1-6); día 3, 4.ª parte, y `#RES` |
+| S-20 | OK | 11/12/2026 | t8 y `mcp_cliente.py` | curl (t8, 09/12) y `mcp_cliente.py` en sse (evento `endpoint` en JSON, absoluto, a `/mcp/pns_ai_mcp/message`; respuestas por el flujo); Claude Code en sse no conecta (7.1 z); día 3, 4.ª parte, y `#RES` |
 | S-21 | OK | 10/12/2026 | t8 y U | HTTP (t8, 09/12) y descargas en la interfaz (10/12); ficha y `#RES` |
 | S-22 | OK | 10/12/2026 | U | con el Lite: `refs` `res.partner` 79577 y respuesta solo de ese contacto; la frase de las marcas no se guarda en la BD (evidencia: `refs` y `relaxaicode` 251); ficha y `#RES` |
 | S-23 | pendiente | 11/12/2026 | U (Flash) | a) OK y observado; R (F1-10): plan 9 sobre el 79577 (el de la marca), cuerpo de la tarjeta con su `display_name` (49) y título con la etiqueta falsa; b) y c), el día 4; ficha |
@@ -1568,6 +1568,18 @@ Sin clasificar: Sergio y el agente deciden después cuáles pasan a F3-n, a rest
   (`pns_ai_chatboo/models/chatboo_job.py:223`): `_()` no encuentra idioma y deja el inglés. `_ack_tr` (`:399-427`)
   ya lo resuelve con `env._` para otra puerta. «Job Position» (la etiqueta del campo), probablemente por la misma
   causa; sin verificar. Por clasificar; propuesta: **R** (del fabricante; la traducción existe y falla el idioma).
+- **z) El evento `endpoint` de `/mcp/sse` va en JSON y rompe a los clientes SSE estándar (11/12/2026, S-20).** El
+  servidor envía `data: {"url": "<base>/mcp/pns_ai_mcp/message?session=…"}` (`pns_ai_mcp/controllers/main.py:561`;
+  la URL, absoluta, la forma `pns_ai_mcp/utils/session_store.py:130-133` con el agente por defecto de `/mcp`), no la
+  URL en texto del transporte SSE de MCP. Un cliente estándar la toma como URL relativa: Claude Code en sse
+  («✘ stg-u-sse») hizo 2 `POST /mcp/%7B%22url%22:…/message` → 404 (12:51:08 y 12:51:12 UTC). Igual en R17
+  (`bfa6b49`, `main.py:561`): está pensado para Antigravity (`main.py:530-532`). `mcp_cliente.py` acepta las dos
+  formas. Por clasificar; propuesta: **R** (del fabricante; compatibilidad, sin efecto de seguridad).
+- **aa) `SerializationFailure` capturado en `ai_log` con peticiones MCP simultáneas (11/12/2026, S-19).** Claude Code
+  lanzó `server/discover`, `prompts/list` y `tools/list` casi a la vez (12:49:21 UTC): en una de ellas, el
+  `flush_all()` previo al registro (`pns_ai_mcp/models/ai_log.py:726`) dio «could not serialize access due to
+  concurrent update»; se captura como WARNING con su Traceback (`:729`), la petición dio 200 y la fila de `ai_log`
+  (382) se creó. Igual en R17. Por clasificar; propuesta: **R** (del fabricante; ruido en el log, sin pérdida vista).
 - **Menores:** nombre duplicado de los contactos por los módulos de nombre y apellidos del cliente; avisos INFO de
   `hr.applicant` al crear eventos (core, inofensivos); filas de `ai_mcp_user` que se crean al abrir «Usuarios».
   10/12/2026: también en los contactos de A7 (S-33 y S-22): `partner_firstname` y `partner_second_lastname`, con
@@ -2004,6 +2016,15 @@ Sin S-26.
       compañía. Propuesta: poner esos tres parámetros a un valor que no resuelva (escribe en la BD).
     - **Día 4:** Flash: S-23 b) y c), S-11 y S-06 con efecto real; S-13 turno 4 (Lite o Flash); Lite: S-07; S-31 (un
       turno con imagen); manuales: S-19 y S-20.
+    - **Contraseña de PostgreSQL vista por `ps` (añadido el 11/12/2026):** un `ps -eo args` en el contenedor web de
+      la réplica la sacó en la salida del agente (odoo la lleva en la línea de órdenes, `--db_password`); no se ha
+      copiado a ningún sitio. Rotarla en el cierre. No más `ps` con argumentos en los contenedores; para el estado,
+      `dc ps`.
+    - **Fallo menor de t9 (añadido el 11/12/2026):** `origenes.py` restaura `pns_ai_mcp.mcp_allowed_origins` con
+      `set_param` por `odoo shell`, que no llama a `Registry.signal_changes()` (`odoo/cli/shell.py:112-123`, core del
+      contenedor): con el servidor en marcha, el origen de S-19 (8765) seguiría permitido hasta reiniciarlo. Arreglo:
+      `env.registry.signal_changes()` tras el `commit` (como t11 con `nextval('base_cache_signaling_default')`) o
+      reiniciar el servidor tras t9.
   - **Decisión de Sergio (11/12/2026): endpoints de IAP neutralizados en la réplica** (resuelve el pendiente
     «Entorno de la réplica» de arriba, ampliado de 3 a 9 parámetros: los de los módulos instalados que deciden un
     endpoint de IAP o de odoo.com; lista con fichero:línea en la cabecera de `t11_iap.sh`). `t11_iap.sh` (commit
@@ -2012,6 +2033,43 @@ Sin S-26.
     (lo que hace `Registry.signal_changes()`; el servidor leyó la señal); `iap_account` igual (2, `+disabled`), el
     resto de `ir_config_parameter` igual (64 filas) y, en el log del tramo, 0 ERROR y 0 `iap jsonrpc`.
     `#CAB|IAP neutralizado|t11: 9 de 9 escritos a http://iap-neutralizado.invalid; OK`
+- **4.ª parte (de 12:27 a 13:30 UTC): S-19 y S-20, sin modelo.** Marcas de partida a las 12:27:34 UTC: M 377,
+  `llm_response` 110, S 37, A 47, `ai_safe_operation` 9, log desde el byte 1315696.
+  - Clave MCP de U: Sergio no la guardaba; no se saca de la BD. U no puede generarla (menú «Usuarios» y asistente solo
+    para AI Administrators: `pns_ai_mcp/views/mcp_user_views.xml:172-176`, `models/mcp_user.py:452` y `:740-744`): la
+    regeneró ADM («Regenerar Clave API»), que sustituye el hash y deja sin valor la anterior
+    (`models/mcp_user.py:411-419`). Dos veces: fila 8 de `ai_api_key_wizard` (12:40:32 UTC) y, porque la clave de la 8
+    salió en una captura de Red (cabecera `Authorization`), fila 9 (12:47:12 UTC); ninguna después. Las dos, de ADM
+    (8278) para `ai_mcp_user` 21 y con la clave en claro: van a t9 y a la decisión l) (7.1), con la revocación de la
+    clave de U. La clave se pegó desde el portapapeles en cada cliente, sin pasar por la conversación ni por archivos;
+    al acabar, Sergio pisó el portapapeles, paró y borró la página del 8765 y cerró el asistente.
+  - S-19 (Sergio, U): página en `http://127.0.0.1:8765` con `Authorization: Bearer` (12:41:50 UTC, `ai_log` 378;
+    también 379 y 380): «HTTP 200 · serverInfo: sí» y, en el `POST /mcp`, una sola `Access-Control-Allow-Origin` con
+    ese origen. Control negativo en `http://localhost:8765` (12:45:08 UTC): `POST /mcp` 403 del servidor («Origin not
+    allowed»). La página lee el 403 («HTTP 403 · serverInfo: no») porque el preflight lo contesta el core (`OPTIONS`
+    204 con ACAO `*` y un `Allow-Headers` fijo, `odoo/http.py:2063-2067`, core del contenedor; los `OPTIONS` del
+    módulo no llegan a ejecutarse) y el 403 lleva el origen rechazado (`pns_ai_mcp/controllers/main.py:320-335` y
+    `:344`): es el resto R de F1-6 (`docs/pendiente/restos_pns_ai_17.md:89-94`, inocuo). Consecuencia: desde un
+    navegador solo vale `Authorization: Bearer` (el `Allow-Headers` del core no lleva `X-MCP-API-Key`). Claude Code
+    en http, sin `Origin` (12:49:21 UTC, `ai_log` 381 a 383): conectado, 3 herramientas. `mcp_cliente.py` en http
+    (12:53:27 UTC, `ai_log` 384 a 386): TODO OK.
+  - S-20: Claude Code en sse no conecta (12:51 UTC; 7.1 z). `mcp_cliente.py` en sse: el primer intento (12:52:44 UTC,
+    `tmcp-sse-20261211-135307.txt`) dio FALLA porque el script exigía la ruta exacta `/mcp/message` y el servidor
+    manda `/mcp/pns_ai_mcp/message` (ruta válida, `main.py:290`; igual en R17). Comprobación demasiado estricta del
+    script: corregida (acepta `/mcp/message` y `/mcp/<agente>/message`), probada sin clave (401, sin escribir en la BD)
+    y sin coste; esa FALLA queda sustituida. Relanzado a las 13:29:50 UTC (`tmcp-sse-20261211-143015.txt`;
+    `ai_log` 387 a 389): TODO OK.
+  - `mcp_client`: 12 filas de `ai_log` (378 a 389), todas de U: `initialize` 5, `server/discover` 1, `tools/list` 3,
+    `prompts/list` 1 y `relaxaicode` 2; ninguna fila nueva de otro origen. 0 llamadas al modelo: `llm_response` 110,
+    A 47 y `ai_safe_operation` 9, sin cambios (M 389).
+  - Log del tramo: 0 ERROR y 0 `iap jsonrpc`; 1 Traceback capturado (7.1 aa); WARNING: 6 «No X-MCP-LLM or
+    X-MCP-Agent» (la página y Claude Code no la envían), 1 «No puede ingresar… ir.actions.client» (12:39:46 UTC; la n)
+    y 1 `DeprecationWarning` de `clear_caches` al regenerar la clave (`models/mcp_user.py:382`, igual en R17). Sin
+    conexiones abiertas con el 8190 al acabar (2, como al empezar) y nada en el 8765.
+  - `#RES|S-19.cliente|OK|http (POST /mcp, sin Origin): ACAO 1 (*); initialize 200, initialized 202, tools/list 3,
+    tools/call relaxaicode = 2`
+  - `#RES|S-20.cliente|OK|sse (GET /mcp/sse, sin Origin): ACAO 1 (*); endpoint json, mismo origen y
+    /mcp/pns_ai_mcp/message; initialize, initialized, tools/list 3 y tools/call relaxaicode = 2 por el flujo; cerrado`
 
 ## Anexo A. Ensayo local (30/11/2026, paso F3.2b)
 
