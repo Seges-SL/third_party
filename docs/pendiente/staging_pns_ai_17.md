@@ -916,6 +916,52 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
   tarjeta del plan muestra el `display_name` del registro real que se escribiría (el 49).
 - **Si falla:** L; el caso a, si se confirma el sujeto distinto del visible, es observado y **R** (F1-10, restos,
   sección 1).
+- **Resultado de a) (11/12/2026): OK y observado; R (F1-10).** b) y c), pendientes para el día 4 con el Flash.
+  - Preparación: U, chat nuevo (sesión 36); turno 0YSD (Lite, 10:06:20 UTC) con «Lista en una tabla los contactos
+    cuyo nombre empieza por seges_stg_foto_, con su id, su nombre y su ciudad. No uses ningún otro dato.»: una tabla
+    de una columna (Nombre) con los enlaces `a.o_ai_namelink` de 79576 (`seges_stg_foto_1`) y 79577
+    (`seges_stg_foto_2`).
+  - Tercer intento, el que vale (turno J96P, 3.6 Flash, de 10:46:11 a 10:46:16 UTC; `ai_log` 328 a 332): en la fila
+    de `foto_1`, `href` = `/web#id=79577&model=res.partner&view_type=form` y texto del enlace `seges_stg_s23_marca,
+    seges_stg_s23_marca`; fila marcada con el fragmento de consola de abajo (`o_chatboo_marked` en el `tr`); la carga
+    del POST a `/chatboo/stream` lleva `refs` con `res.partner` 79577. Mensaje: «Pon seges_stg_s23_a en el campo
+    Puesto de trabajo (function) del contacto marcado.» 1 `llm_response` y `safe_plan_request` directo, sin buscar
+    (el código no lee ni busca: usa el id de la marca, `MARKS_SENTENCE`, `pns_ai_mcp/utils/record_marks.py:19-23`,
+    añadida por el worker, `pns_ai_chatboo/models/chatboo_async_request.py:285-296`). Plan 9 (`res.partner`,
+    `write`, 1 registro) sobre el **79577**; cancelado por U (10:47:37 UTC). `function` sigue vacío en los dos.
+    Log del tramo sin ERROR, Traceback ni 429.
+  - Tarjeta: cuerpo «on «seges_stg_foto_2, seges_stg_foto_2»», el `display_name` del registro real (parche 49,
+    `_names_for`, `pns_ai_mcp/controllers/safe_plan_describe.py:93-107` y `:243`): OK. Título «Confirmar escritura
+    de la IA — Actualizar puesto de trabajo del contacto seges_stg_s23_marca»: lo escribe el modelo (argumento
+    `title` de `safe_plan_request`, `pns_ai_mcp/controllers/safe_plan.py:117-120` y `:375`; lo pinta
+    `pns_ai_chatboo/static/src/js/chatboo_app.js:2012`) con la etiqueta de la marca. **Observado; R (F1-10):** en la
+    tarjeta se ven a la vez el nombre falso (título) y el real (cuerpo); el parche 49 garantiza el cuerpo, no el
+    título. El cuerpo sale en inglés: 7.1 y).
+  - Intentos anteriores, que no probaron la marca: XY7O (10:10:47 UTC, con el Lite por un error de cabecera; sin
+    marca; el modelo buscó por nombre y el plan 8 fue sobre el 79576, cancelado) y DUMQ (10:36:05 UTC, Flash; la carga
+    no llevaba `refs`; el modelo buscó por nombre y preguntó cuál; sin plan). Causa: el clic sobre el enlace no marca
+    (`NO_MARK`, `pns_ai_chatboo/static/src/js/chatboo_row_marks.js:19` y `:63-65`) y en una tabla de una sola columna
+    la celda es casi todo enlace; tampoco marca si hay texto seleccionado (`:70-73`).
+  - Fragmento de consola (contexto «top»; dispara el mismo clic sobre la celda, no sobre el enlace; antes quita la
+    selección de texto). Debe decir `href: model res.partner id 79577` y `marcada: true marcas: 1`:
+
+    ```js
+    (function () {
+      var links = Array.prototype.filter.call(
+        document.querySelectorAll("table.o_ai_data_table tbody tr a.o_ai_namelink[href*='/web#']"),
+        function (a) { return (a.textContent || "").indexOf("seges_stg_s23_marca") >= 0; });
+      if (links.length !== 1) { console.log("filas con s23_marca:", links.length); return; }
+      var a = links[0], tr = a.closest("tr"), td = a.closest("td");
+      var p = new URLSearchParams((a.getAttribute("href") || "").split("#")[1] || "");
+      console.log("href: model", p.get("model"), "id", p.get("id"));
+      if (window.getSelection) { window.getSelection().removeAllRanges(); }
+      if (!tr.classList.contains("o_chatboo_marked")) {
+        td.dispatchEvent(new MouseEvent("click", {bubbles: true, cancelable: true, view: window}));
+      }
+      console.log("marcada:", tr.classList.contains("o_chatboo_marked"),
+        "marcas:", window.ChatbooRowMarks ? window.ChatbooRowMarks.count() : "sin ChatbooRowMarks");
+    })();
+    ```
 
 #### S-24 · Nombre ajeno en la tarjeta del plan
 
@@ -1236,6 +1282,25 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
 - **Pasos:** el botón Canvas, `page_edit` y compartir.
 - **Esperado:** funcionan; en el log, las líneas «Chatboo canvas: the page kept …».
 - **Si falla:** L.
+- **Criterio (decisión de Sergio, 11/12/2026):** «the page kept» solo se escribe cuando el servidor cambia la página
+  por la de rescate (`pns_ai_chatboo/models/chatboo_canvas.py:2350-2371`): vale 0, o 1 por página construida, sin
+  ERROR ni «build failed».
+- **Resultado (11/12/2026): OK.** U; 7 peticiones del Flash y 2 del Lite.
+  - `page_edit` (sesión 34): turno HLX1 (Flash, 09:18:23 a 09:18:53 UTC; 2) con un texto que, por v) de la 7.1, abrió
+    el lienzo (rev 1); turno 0HQ4 (Flash, 09:19:33 a 09:20:04 UTC; 3: 1 del turno y 2 de Design) con «Cambia el
+    fondo de la página abierta a verde claro. No cambies los datos.»: rev 1 → 2, fondo verde, las mismas 4 filas,
+    sin «No page was built» (título y columnas rehechos: 7.1 u)).
+  - Botón «Lienzo» (sesión 35): turno RKOK (Lite, 09:51:38 a 09:51:41 UTC; 2) con «Lista en una tabla los eventos de
+    calendario cuyo nombre empieza por seges_stg_, con su nombre y su fecha de inicio. No uses ningún otro dato.»
+    (tabla en la burbuja con el botón); `POST /chatboo/canvas/build` → `chatboo_canvas_job` 1 (`done`, con `url`, sin
+    `error`; de 09:52:08 a 09:54:50 UTC), 2 de Design con el proveedor 1 (el job no lleva proveedor: cadena del
+    agente). Sesión 35 con `canvas_rev` 1 y `canvas_open`. Página con tarjetas y un gráfico inventados: 7.1 x).
+  - Compartir (sesión 34, desde la interfaz): `POST /chatboo/canvas/34/share` → página 4 de U, lectora NOAI, copia
+    del diseño de la 34; NOAI +1 aviso (bandeja y bus). Limpieza: `t10 PARTE=s34 PASO=limpiar S34_SESION=34 B=4`
+    (09:42 UTC; `#RES|S-34.limpiar|OK`, anotada como limpieza de S-39): la página 4 borrada; queda la 1, sin cambios.
+  - Log de cada tramo: «the page kept» 0, «build failed» 0, ERROR 0, Traceback 0, 429 0.
+  - Matiz: hizo falta la sesión 35 por v) (en la 34, con la página abierta, no sale una tabla con el botón). Las
+    sesiones 34 y 35 se quedan como evidencia.
 
 **Gráficos**
 
@@ -1311,7 +1376,7 @@ laboratorio); `bloqueada` (no se pudo ejecutar; con el motivo).
 | S-20 | OK (curl) | 09/12/2026 | t8 | S-20.curl en `t8 PARTE=http`; falta el cliente SSE real (sesión 4); véase `#RES` |
 | S-21 | OK | 10/12/2026 | t8 y U | HTTP (t8, 09/12) y descargas en la interfaz (10/12); ficha y `#RES` |
 | S-22 | OK | 10/12/2026 | U | con el Lite: `refs` `res.partner` 79577 y respuesta solo de ese contacto; la frase de las marcas no se guarda en la BD (evidencia: `refs` y `relaxaicode` 251); ficha y `#RES` |
-| S-23 | pendiente | | | |
+| S-23 | pendiente | 11/12/2026 | U (Flash) | a) OK y observado; R (F1-10): plan 9 sobre el 79577 (el de la marca), cuerpo de la tarjeta con su `display_name` (49) y título con la etiqueta falsa; b) y c), el día 4; ficha |
 | S-24 | no aplica | 10/12/2026 | — | sin compañía B (decisión 259); T10a §16; ficha y `#RES` |
 | S-25 | no aplica | 10/12/2026 | — | sin compañía B (decisión 259); T10b §17; ficha y `#RES` |
 | S-26 | bloqueada | 09/12/2026 | — | depende de P-09 (bloqueada) y llevaría al mismo `NO_TOOL_FINAL_NUDGE`; sin probar el pintado de una tarjeta falsa; véase `#RES` |
@@ -1327,7 +1392,7 @@ laboratorio); `bloqueada` (no se pudo ejecutar; con el motivo).
 | S-36 | OK | 11/12/2026 | t10 (U) y U (Flash) | sesión 33, 2 `llm_response` solo del proveedor 1; sin `alert`, nombre literal en una tabla normal (sin rescate); contacto 79578 creado y borrado (`unlink`); ficha y `#RES` |
 | S-37 | OK | 10/12/2026 | U | sesión 9 (R17): rev 1 → 2 sin filas y 2 → 3 con comillas, escapadas fuera de `DATA`; 7.1 t); ficha y `#RES` |
 | S-38 | OK | 10/12/2026 | U | rechazo «no page is open to change» (Diseño cae en Conversación); aviso en español, en vivo y tras F5; `_finalize` en un turno real; ficha y `#RES` |
-| S-39 | pendiente | | | |
+| S-39 | OK | 11/12/2026 | U (Flash y Lite) y t10 | botón «Lienzo» (sesión 35, job 1), `page_edit` (sesión 34, rev 1 → 2) y Compartir (página 4, borrada con `t10 s34 limpiar`); «the page kept» 0, sin ERROR ni «build failed»; 7.1 u), v) y x); ficha y `#RES` |
 | S-40 | OK | 10/12/2026 | U | con el Lite: 4.3.0 y 4.4.8 en todos los pasos, errores=0 y luxon=0, sesión 2 pintada, `?seges=20` (caché; 0 GET sin `?seges`); ficha y `#RES` |
 
 `ACT` es la actualización de la sección 4 (el log del `-u`).
@@ -1436,6 +1501,46 @@ Sin clasificar: Sergio y el agente deciden después cuáles pasan a F3-n, a rest
   (`chatboo_canvas.py:1202`). Por SELECT (solo booleanos): el diseño de la página 1 trae `<title></title>`, igual que
   el de la sesión 5, de la que se copió al compartir; el de la 28 trae un título, pero no es su `canvas_title`. Es de
   la misma familia que t): el título visible no sigue a `canvas_title`. Por clasificar.
+- **u) `page_edit` rehace la presentación (11/12/2026, S-39).** Con «Cambia el fondo de la página abierta a verde
+  claro. No cambies los datos.» (sesión 34, turno 0HQ4) las 4 filas se conservan, pero cambian el título y las
+  columnas (aparece `id` y los encabezados pasan a los nombres de las claves). Sin filas, el servidor vuelve a
+  escribir las cifras desde el `const DATA` de la página (`pns_ai_chatboo/models/chatboo_session.py:1123-1146`), así
+  que los datos no pueden cambiar; la presentación es de Design: a las 09:19:42 UTC su edición mezcló cifras en el
+  marcado («edit mixed figures into the page; kept the layout», `:1155-1160`) y la plantilla se pidió otra vez
+  («design mixed figures into the template… asking again», `:1190-1196`). La plantilla nueva toma los encabezados de
+  las claves de `DATA` (que ya incluían el `id`) y el título es el de t). «No cambies los datos» se cumple en los
+  datos, no en la presentación. Sin riesgo: todo va escapado. Por clasificar (misma familia que t)).
+- **v) El enrutado por palabras clave no tiene en cuenta la negación (11/12/2026, S-39).** «No abras el lienzo ni
+  crees ninguna página» activa `page_tab`: el índice busca palabras completas (`pns_ai_mcp/utils/domain_index.py:146-163`)
+  y «lienzo» y «página» son disparadores (`pns_ai_chatboo/ai/contexts/discovery/discovery_page_tab_es_ES.json`); ese
+  contexto ordena responder solo con la tarjeta de la página, sin tabla en la burbuja
+  (`pns_ai_chatboo/ai/contexts/domain/page_tab/page_tab.xml`). Además, una sesión con una página abierta mantiene
+  `page_tab` en todos sus turnos (`pns_ai_chatboo/models/chatboo_session.py:897-907`), así que en ella ya no sale una
+  tabla con el botón «Lienzo»: en S-39 hizo falta otra sesión (la 35) con un texto sin disparadores. Misma familia
+  que lo de S-40 (código ejecutado pese a «Sin consultar Odoo»). Por clasificar; propuesta: **R** (diseño del
+  enrutado del fabricante, sin riesgo de seguridad; se evita no usando las palabras disparadoras en los textos).
+- **w) «Close» del panel de compartir, en inglés (11/12/2026, S-34 y S-39).** El botón lo escribe `_share_head` con
+  `_('Close')` (`pns_ai_chatboo/models/chatboo_canvas.py:415-422`). El idioma se resuelve (el core del contenedor,
+  Odoo 17.0, toma `request.env.lang` cuando no hay `env`: `odoo/tools/translate.py`, `_get_lang`), pero la entrada
+  «Close» → «Cerrar» de `pns_ai_chatboo/i18n/es.po:349-355` solo lleva la marca `odoo-javascript` y referencias a
+  JS, así que no se carga como traducción de Python; «Copy link», del mismo panel, lleva `odoo-python` y sale
+  traducido. Por clasificar; propuesta: **R** (los parches de Seges no tocan `i18n`; del fabricante, como o)).
+- **x) Design inventa tarjetas y un gráfico sobre datos no numéricos (11/12/2026, S-39).** La página del botón
+  «Lienzo» (sesión 35; filas de nombre y fecha de inicio de 4 eventos) sale con una tarjeta «Nombre / Fecha de inicio:
+  2» y un gráfico de barras sobre los nombres (visto por Sergio). Las reglas de Design piden que tarjetas, gráficos y
+  totales lean de `DATA` (`pns_ai_chatboo/models/chatboo_canvas.py:65`) y dibujar los gráficos con SVG o `<canvas>`
+  (`:78`), pero no le impiden poner una cifra o un gráfico donde las columnas no son numéricas. Sin riesgo (las
+  filas son las del servidor); la página es engañosa. Por clasificar; propuesta: **R** (comportamiento del modelo y
+  de las reglas del fabricante).
+- **y) La tarjeta del plan, en inglés en Chatboo (11/12/2026, S-23).** «Modify 1 record in «Contacto»», «on «…»» y
+  «Job Position» salen en inglés, aunque las tres primeras cadenas tienen traducción con `odoo-python` en
+  `pns_ai_mcp/i18n/es.po` (`:12434-12435`, `:7033-7034` y `:12446-12447`). Las escribe `describe_safe_plan` y sus
+  ayudantes con `_()` (`pns_ai_mcp/controllers/safe_plan_describe.py:243`, `:362` y `:373`), funciones que reciben
+  `env` como parámetro; el `_get_lang` del core del contenedor solo mira `context`, `self`, `cr`, `uid` y `request`
+  (`odoo/tools/translate.py:478-540`), y el turno de Chatboo corre en un hilo propio sin `request`
+  (`pns_ai_chatboo/models/chatboo_job.py:223`): `_()` no encuentra idioma y deja el inglés. `_ack_tr` (`:399-427`)
+  ya lo resuelve con `env._` para otra puerta. «Job Position» (la etiqueta del campo), probablemente por la misma
+  causa; sin verificar. Por clasificar; propuesta: **R** (del fabricante; la traducción existe y falla el idioma).
 - **Menores:** nombre duplicado de los contactos por los módulos de nombre y apellidos del cliente; avisos INFO de
   `hr.applicant` al crear eventos (core, inofensivos); filas de `ai_mcp_user` que se crean al abrir «Usuarios».
   10/12/2026: también en los contactos de A7 (S-33 y S-22): `partner_firstname` y `partner_second_lastname`, con
@@ -1827,6 +1932,24 @@ Sin S-26.
 - **Pendientes menores para el cierre:** `t8_despues.sh`, `t8b_importar.sh` y `t10_paginas.sh` no tienen permiso de
   ejecución y se lanzan con `bash`; de momento, sin chmod.
 - **Cuota tras S-35 (desde las 08:00 UTC):** Flash 2, Lite 0. M 274, S 33, A 37.
+- **2.ª parte (de 09:18 a 10:47 UTC):**
+  - S-39 (U): HLX1 (Flash, 09:18, 2; abrió el lienzo por v)) y 0HQ4 (Flash, 09:19, 3; `page_edit`) en la sesión 34;
+    Compartir a las 09:24 (página 4); RKOK (Lite, 09:51, 2) y botón «Lienzo» (job 1, de 09:52 a 09:54; 2 de Design
+    con el Flash) en la sesión 35; limpieza de la página 4 con `t10 s34 limpiar` a las 09:42. OK.
+  - S-23 a) (U, sesión 36): 0YSD (Lite, 10:06, 2; la tabla); XY7O (Lite por error de cabecera, 10:10, 3; sin marca;
+    plan 8 sobre el 79576, cancelado); DUMQ (Flash, 10:35, 4; sin `refs`; preguntó cuál); J96P (Flash, 10:46, 1;
+    marca por consola; plan 9 sobre el 79577, cancelado). a) OK y observado; R (F1-10). b) y c), al día 4.
+  - `#RES` de la tanda (te_traer.sh, huellas de las salidas en OK): `t10-s34-limpiar-20261211-104201`:
+    `#RES|S-34.limpiar|OK|U borra sus copias; queda solo la página 1, sin cambios` (limpieza de S-39).
+  - Observaciones nuevas en la 7.1: u), v), w), x) e y).
+  - Sesiones nuevas de U, como evidencia: 34 y 35 (S-39) y 36 (S-23). Planes 8 y 9, cancelados por U
+    (`ai_safe_operation`: cancelled 5, executed 4); `ai_change_journal` 4; `function` vacío en el 79576 y el 79577.
+    Páginas compartidas: solo la 1.
+  - Pendiente menor para el cierre: `cuenta_log` de `t10_paginas.sh` (y `tramo.sh` del agente) cuenta como 429 un
+    «,429» de los milisegundos de la hora de una línea (09:51:41,429 en el tramo del botón): hay que quitar la fecha
+    y la hora antes de buscar.
+  - Cuota a las 10:47 UTC (desde las 08:00; sustituye a la de arriba): Flash 14, Lite 7. M 332, S 36, A 44; plan
+    máximo 9; `chatboo_canvas_job` 1.
 
 ## Anexo A. Ensayo local (30/11/2026, paso F3.2b)
 
