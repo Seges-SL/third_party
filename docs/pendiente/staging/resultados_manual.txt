@@ -26,7 +26,7 @@
 #
 # == Sesión 3 (chat con proveedor real; U y U2; decisión 258) fecha: ____ quién: ____
 #RES|S-11|pendiente|
-#RES|S-13|pendiente|crm_iap_mine instalado: repetir con sus métodos de §9
+#RES|S-13|pendiente|11/12/2026, sesión 37: turnos 1 (autocomplete_by_name, READ ONLY; con matices: Lite, 429 por minuto y failover al Flash), 2 (connect) y 3 (get_view sin llamada) OK, 0 llamadas a IAP (ficha del documento); falta el turno 4 de crm_iap_mine (action_submit sin llamada), el día 4
 #RES|S-23|pendiente|a) hecho el 11/12/2026 (OK y observado, R F1-10; ficha del documento); b) y c), el día 4 con el Flash
 #RES|S-31|pendiente|interfaz (el log, en t8 PARTE=log)
 #
