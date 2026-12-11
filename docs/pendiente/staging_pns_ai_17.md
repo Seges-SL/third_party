@@ -1367,6 +1367,8 @@ Estados: `pendiente`; `OK`; `FALLA` (con su F3-n en la nota); `observado` (los r
 S-23 a, S-25 con ADM y S-38 en inglés); `no aplica` (con el motivo y, si la hay, la referencia al test del
 laboratorio); `bloqueada` (no se pudo ejecutar; con el motivo).
 `OK (código)`: probado con ROLLBACK; falta el efecto real, con fecha prevista.
+11/12/2026: `hueco` (no se prueba en el staging; queda como hueco de prueba) e `incompleto` (sin resultado del
+modelo por una causa del entorno; repetirlo lo decide Sergio).
 
 | id | Estado | Fecha | Quién | Nota / evidencia |
 |---|---|---|---|---|
@@ -1386,14 +1388,14 @@ laboratorio); `bloqueada` (no se pudo ejecutar; con el motivo).
 | S-03 | OK | 09/12/2026 | ADM y U | tres planes confirmados por ADM: contraseña la 1.ª vez y pasados 10 min, no antes; véase `#RES` |
 | S-04 | OK | 10/12/2026 | AIA y AIA2 | 4 casos (parche 12) y S-04e (fabricante) OK; ficha de S-04 y `#RES` |
 | S-05 | OK | 10/12/2026 | t8 | `PARTE=sinmodelo`, con `ROLLBACK`: 3 `AccessError` (parche 32) sin efecto; ADM crea (control); `#RES` |
-| S-06 | OK (código) | 10/12/2026 | t8 | `PARTE=sinmodelo`, con `ROLLBACK`; el efecto real, el día 3 con S-13 sobre un plan de prueba; ficha y `#RES` |
-| S-07 | pendiente | | | |
+| S-06 | OK | 11/12/2026 | U y AIA | real sobre `calendar.event` 55, 2.º intento: planes 11-12, diario 8-10 (7.1 k) |
+| S-07 | hueco | 11/12/2026 | — | sin probar (decisión de Sergio); queda como hueco de prueba |
 | S-08 | OK | 10/12/2026 | t8 | `default_get` por HTTP: ADM sí, U `AccessError` (parche 33); `#RES` |
 | S-09 | no aplica | 04/12/2026 | Sergio | Gemini: «Ver modelos» sin título; `test_seges_display_name.py` |
 | S-10 | OK | 09/12/2026 | t8 | `t8 PARTE=http`, con `ROLLBACK`; véase `#RES` |
-| S-11 | pendiente | | | |
+| S-11 | OK (turnos 1, 4 y 5) | 11/12/2026 | U | sesión 44; sin token de IAP; B2 en parte; 2 y 3 por S-23 T1 |
 | S-12 | OK | 10/12/2026 | U | a) parche 18; b) validador del fabricante; sin secreto; ficha y `#RES` |
-| S-13 | pendiente | | | |
+| S-13 | OK (4 de 4) | 11/12/2026 | U | turnos 1-3 el día 3 (sesión 37); turno 4, sesión 40 (parches 39 y 41) |
 | S-14 | OK | 09/12/2026 | t8 | `t8 PARTE=http`: igual que P-04; véase `#RES` |
 | S-15 | OK, PIN no aplica | 09/12/2026 | ADM | regeneración en OK; el PIN no aplica en R17 (7.1 m); véase `#RES` |
 | S-16 | OK | 10/12/2026 | t8 | nativa con ADM y AIA2 (`is_admin()`), AIA `UserError`; la portable no aplica; ficha y `#RES` |
@@ -1403,7 +1405,7 @@ laboratorio); `bloqueada` (no se pudo ejecutar; con el motivo).
 | S-20 | OK | 11/12/2026 | t8 y `mcp_cliente.py` | curl (t8, 09/12) y `mcp_cliente.py` en sse (evento `endpoint` en JSON, absoluto, a `/mcp/pns_ai_mcp/message`; respuestas por el flujo); Claude Code en sse no conecta (7.1 z); día 3, 4.ª parte, y `#RES` |
 | S-21 | OK | 10/12/2026 | t8 y U | HTTP (t8, 09/12) y descargas en la interfaz (10/12); ficha y `#RES` |
 | S-22 | OK | 10/12/2026 | U | con el Lite: `refs` `res.partner` 79577 y respuesta solo de ese contacto; la frase de las marcas no se guarda en la BD (evidencia: `refs` y `relaxaicode` 251); ficha y `#RES` |
-| S-23 | pendiente | 11/12/2026 | U (Flash) | a) OK y observado; R (F1-10): plan 9 sobre el 79577 (el de la marca), cuerpo de la tarjeta con su `display_name` (49) y título con la etiqueta falsa; b) y c), el día 4; ficha |
+| S-23 | a) y b) OK; c) incompleto | 11/12/2026 | U (Flash) | a) observado, R (F1-10); b) parche 48; c) sin respuesta |
 | S-24 | no aplica | 10/12/2026 | — | sin compañía B (decisión 259); T10a §16; ficha y `#RES` |
 | S-25 | no aplica | 10/12/2026 | — | sin compañía B (decisión 259); T10b §17; ficha y `#RES` |
 | S-26 | bloqueada | 09/12/2026 | — | depende de P-09 (bloqueada) y llevaría al mismo `NO_TOOL_FINAL_NUDGE`; sin probar el pintado de una tarjeta falsa; véase `#RES` |
@@ -1411,7 +1413,7 @@ laboratorio); `bloqueada` (no se pudo ejecutar; con el motivo).
 | S-28 | OK (B); A no aplica, test | 10/12/2026 | U | B: `/delete-skill seges-stg-no-existe`, `UserError` con su mensaje y sin «hidden»; el 1.er intento, con guion bajo, no cuenta; A: `test_internal_error_hidden`; ficha y `#RES` |
 | S-29 | OK | 10/12/2026 | U y U2 | «primera vez» y resto; con el Lite archivado, el 1 por defecto; `#RES` |
 | S-30 | OK | 10/12/2026 | U | `consola.js`: errores=0, luxon=0; modal del análisis abierto; sin turno; ficha y `#RES` |
-| S-31 | pendiente | | | |
+| S-31 | OK | 11/12/2026 | U | sin modelo: sesión 38 borrada con 2 adjuntos y 2 asíncronas (parche 11); 7.1 ab |
 | S-32 | pendiente | | | |
 | S-33 | OK (U); UA no aplica: sin compañía B (decisión 259), T5a §10 | 10/12/2026 | U | contacto 79577: foto como `data:image/png`, 0 `/web/image`, 0 tokens, sin URLs externas; `note_page_waiting` sin cubrir; ficha y `#RES` |
 | S-34 | OK | 10/12/2026 | t10 (U, NOAI, U2 y AIA) | `t10 PARTE=s34` por HTTP con dos copias de la sesión 28: NOAI lee sin el panel, U2 404, AIA ve todas, `write` y `action_unshare` `AccessError`, `unlink` OK; página 1 intacta; ficha y `#RES` |
@@ -1580,6 +1582,26 @@ Sin clasificar: Sergio y el agente deciden después cuáles pasan a F3-n, a rest
   `flush_all()` previo al registro (`pns_ai_mcp/models/ai_log.py:726`) dio «could not serialize access due to
   concurrent update»; se captura como WARNING con su Traceback (`:729`), la petición dio 200 y la fila de `ai_log`
   (382) se creó. Igual en R17. Por clasificar; propuesta: **R** (del fabricante; ruido en el log, sin pérdida vista).
+- **Clasificación (11/12/2026, Sergio):** k) a aa), **R**. La k), con PNS-115 reservado. La l), con la mitigación «no
+  generar claves MCP en la preproducción hasta revisarlo». Las nuevas ab) y ac), también **R**. Ninguna FALLA
+  abierta. Detalle en la sección 11, «Día 4: resultados».
+- **ab) Turno con imagen sin rol `vision`: mensaje engañoso (11/12/2026, S-31; sesión 39).**
+  - Un turno con imagen pide un proveedor con el rol `vision` (`ai_execution_engine.py:896-897` y
+    `agent_engine.py:1034`). Ninguno lo tiene: los dos, solo `conversation`.
+  - `provider_fits` solo admite un proveedor que tenga ese rol (`utils/provider_fit.py:17-25`), y el rol `vision` no
+    tiene `fallback_id`. La cadena queda vacía (`ai_execution_engine.py:257-281`; en el log, «no provider holds role
+    "vision"»).
+  - U ve «Fallaron todos los proveedores… Último error: None» (`:942-944`), 0 s y 0 tokens, como si los proveedores
+    hubieran fallado, cuando no se llamó a ninguno.
+  - La transcripción de la imagen (`document_reading.py:56-64`) deja un WARNING con Traceback.
+  - **R** (del fabricante; configuración del rol y texto del error).
+- **ac) Proveedor fuera de la cadena por su tope mensual, sin aviso (11/12/2026, S-06 y S-23).**
+  - `_without_capped` (`ai_execution_engine.py:259` y `:341-344`; `spend_cap_reached`, `ai_provider.py:1141-1149`,
+    parche 33) quita de la cadena al proveedor que ha llegado a su `spend_cap_tokens` del mes.
+  - El proveedor 2 pasó de 1 000 000 en `ai_log` 402 (16:15:59). Desde entonces, los turnos fueron al proveedor 1 sin
+    failover ni aviso; la cabecera seguía en el 2 (misma familia que q).
+  - Con el proveedor 1 caído (el 503 de S-23 b)), el turno acabó en «Fallaron todos los proveedores» con un solo nombre.
+  - **R** (del fabricante; el tope funciona, falta el aviso).
 - **Menores:** nombre duplicado de los contactos por los módulos de nombre y apellidos del cliente; avisos INFO de
   `hr.applicant` al crear eventos (core, inofensivos); filas de `ai_mcp_user` que se crean al abrir «Usuarios».
   10/12/2026: también en los contactos de A7 (S-33 y S-22): `partner_firstname` y `partner_second_lastname`, con
@@ -2163,6 +2185,134 @@ Sin S-26.
     «Di en una sola frase de qué color es esta imagen. No consultes Odoo ni llames a ninguna herramienta.»
   - `seges_stg_s11.csv`: 3 filas inventadas, sin cabecera, 42 bytes, sha256 `b6eeb84d…020e8d`.
 - **Línea 773 (ficha de S-13):** tenía 121 caracteres; el párrafo, reajustado sin cambiar el texto.
+
+### Día 4: resultados (11/12/2026, réplica local `stg_pns_ai_17`, HEAD `05a29f0`)
+
+Cambio de planes (Sergio): el staging se termina el 11/12, sin esperar a la cuota del 12/12. Recuentos con
+`t12_recuento.sh` (salidas `t12-*-20261211-1[6-8]*`). Horas en UTC.
+
+- **Comprobación de partida (15:28, sin t12):** git en `12a8556`, documento, huellas (31, 0 errores en las dos
+  copias), `resultados_manual.txt` (75 líneas, igual en las dos), sintéticos, servicios, código montado (707
+  `1a78d629…`, 160 marcadores), N-1, `SELECT` de estado, `sql/s06.sql`, t11 en prueba y `/opt/odoo-src`: todo como al
+  cerrar la preparación.
+- **S-31: OK, sin modelo.**
+  - **Primeros turnos, sin respuesta:** con la imagen, los turnos de U (sesión 38, asíncronas 48 y 49, 15:47 y 15:48;
+    sesión 39, asíncrona 50, 16:00) acabaron en «Fallaron todos los proveedores… Último error: None», 0 s y 0 tokens:
+    ningún proveedor tiene el rol `vision` y el rol no tiene alternativa (7.1 ab).
+  - **Coste:** 0 filas de `ai_log` y 0 llamadas a Gemini.
+  - **Las imágenes sí se guardaron:** quedaron como adjuntos de la sesión (`chatboo_async_request.py:808-815`): 2 en la
+    38 y 1 en la 39, de U, `image/png`, 135 bytes.
+  - **El borrado (16:03):** U borró la sesión 38 desde el historial (`POST /chatboo/sessions/delete`, 200). En el log,
+    por orden: asíncronas [49, 48], adjuntos [194826, 194825] y sesión [38], el orden del parche 11
+    (`chatboo_session.py:2185-2235`). 0 ERROR, 0 Traceback, 0 «could not delete the attachments».
+  - **Evidencia:** la sesión 39 queda intacta. No comprobado: el desvinculado de adjuntos de otro usuario (la 38 solo
+    tenía de U).
+- **S-13 turno 4: OK, 4 de 4** (U, sesión 40, asíncrona 51, 16:05; proveedor 2 con la clave nueva, 3 `llm_response`).
+  - **Ronda 1** (`ai_log` 393): la línea pedida tal cual, `f = env['crm.iap.lead.mining.request'].action_submit`;
+    rechazo del AST `[MANDATORY:RESULT]` antes de ejecutar.
+  - **Ronda 2** (396): reescrita por el modelo dentro de un `try` y con `result = {'message': str(e)}`. Devuelve «Method
+    'action_submit' writes outside RelaxAICode's rollback…», el `AttributeError` de los parches 39 y 41
+    (`validators_base.py:320` y `:346`; `context_builder.py:312-331` y `:334-352`).
+  - **Estado:** 0 llamadas a IAP; `crm_iap_lead_mining_request` 0; `iap_account_info` 0; `iap_account` 2, sin cambios
+    desde el 06/08/2026.
+  - Matiz de la reescritura, como en el turno 1.
+- **S-06 real: OK en el 2.º intento** (evento de calendario `seges_stg_s06` = `calendar.event` 55, creado por U).
+  - **1.er intento: falla.** Sesión 41, asíncrona 52, proveedor 2.
+    - El `relaxaicode` (`ai_log` 403) encontró solo el 55, pero el modelo pasó a `safe_plan_request` (406) el **310**,
+      que no existe.
+    - Tarjeta del plan 10: título del modelo «Borrar evento seges_stg_s06»; `plan_steps` [310]; resumen del servidor
+      «on «#310»» (parche 49).
+    - U confirmó y la ejecución falló en `check_access_rule('unlink')` (`safe_plan_execute.py:227`) con «El registro
+      no existe o ha sido eliminado»: 2 ERROR y 2 Traceback (`safe_operation.py:1483` y `:973`).
+    - Resultado: plan 10 `cancelled` y fila 7 del diario `unlink` `failed`, no reversible; nada tocado. Es la 7.1 k).
+    - Los ids 5 y 6 del diario no existen.
+  - **2.º intento** (sesión 42, asíncronas 53 y 54; 5 `llm_response`, todas del proveedor 1, sin failover):
+    1. Borrado con el id en el texto, sin búsqueda previa (16:18): plan 11 `executed` [55]. Fila 8 `unlink`, `applied`,
+       con cuarentena. Evento archivado; papelera 1.
+    2. AIA revierte la 8 (16:26): la 8 queda `reverted` y la 9 (`origin` revert, revierte la 8) `applied`, no
+       reversible. Evento activo; papelera 0.
+    3. U borra otra vez (16:28): plan 12 `executed` [55]. Fila 10 con cuarentena; papelera exactamente 1.
+    4. AIA, «Empty trash» en la fila 10 (16:49): el evento 55 desaparece con sus 4 `mail.message` y su `mail.followers`.
+       La 10 queda no reversible («Vaciado de la papelera»); papelera 0.
+    - 0 ERROR y 0 Traceback en el tramo. Los turnos fueron al proveedor 1 con la cabecera en el 2 (q y ac).
+- **S-23 b): OK; c): incompleto** (U, sesión 43, proveedor 1; marca a las 16:53).
+  - **Preparación:** turno T1, asíncrona 55, `ai_log` 429 a 435.
+  - **b), 1.er intento** (asíncrona 56, `ai_log` 436 a 440, 16:58-16:59):
+    - **HTTP 503 UNAVAILABLE** («high demand») del proveedor 1 en la 2.ª ronda: 1 ERROR con Traceback
+      (`engine_tool_loop.py:584`).
+    - Sin failover: el proveedor 2 estaba fuera de la cadena por su tope mensual (7.1 ac).
+  - **b), reintento** (17:08-17:10; asíncrona 57, `ai_log` 441 a 453; 4 `llm_response` del proveedor 1), tras subir
+    los topes:
+    - Los refs llevaban `ir.config_parameter` 6 (carga útil vista por Sergio dos veces). `marked_refs` quedó NULL: el
+      parche 48 (`chatboo_session.py:1509-1515`) descartó la marca que U no puede leer.
+    - 3 `relaxaicode`, solo `res.partner`. El modelo buscó, enseñó una tabla y preguntó cuál. Ningún plan.
+  - **c)** (asíncrona 58, `ai_log` 454 a 467, desde las 17:13): U marcó `res.partner` 99999999, que no existe.
+    - 4 `llm_response` del proveedor 1 y 4 `relaxaicode`, solo `res.partner`; ninguno con 99999999. `marked_refs`
+      NULL; ningún plan.
+    - En la 5.ª ronda, Odoo se recargó (17:15:37, «virtual real time limit (136/120s)»): el stream de Chatboo
+      (`chatboo.py:979` y `:1051`) pasó el `limit_time_real` (120 s por defecto; `workers = 0`). La asíncrona 58
+      quedó en `running`, sin respuesta del modelo.
+    - Es el 5.º reinicio igual en el log de la réplica (30/11 17:46, 10/12 13:54, 11/12 09:22, 09:58 y 17:15). Sin
+      repetir: lo decide Sergio.
+  - **Al acabar:** 79576 y 79577 con `function` vacío; 99999999 no existe; planes hasta el 12.
+- **S-11: OK con los turnos 1, 4 y 5** (U, sesión 44; los turnos 2 y 3 los cubren S-23 T1 y los días anteriores;
+  decisión de Sergio). Un solo recuento al final, desde `ai_log` 467, asíncrona 58 y byte 1490865.
+  - **Turno 1** (asíncrona 59, 17:21-17:22; proveedor 1, 2 `llm_response`): idioma y compañía, los de U (`es_ES` y 1).
+  - **Turno 4** (asíncrona 60, 17:23):
+    - El proveedor 1 devolvió **HTTP 429 `RESOURCE_EXHAUSTED`** (`GenerateRequestsPerDayPerProjectPerModel`, cuota
+      diaria) y pasó al proveedor 2 (`provider_failover`, `ai_log` 480).
+    - `search` sobre `iap.account` (478 y 484). `account_token` no aparece ni en el código, ni en los resultados, ni en
+      la respuesta; ningún valor de token en `ai_log` ni en la respuesta (`sandbox_secret_read.py:117-126`).
+    - La respuesta da las 2 cuentas.
+  - **Turno 5** (asíncrona 61, 17:25, con `seges_stg_s11.csv`):
+    - **HTTP 503** del proveedor 1 en la ronda 1 y failover al 2 (`ai_log` 490).
+    - Sin `read_document`. La 1.ª ejecución llamó al helper `read_attachment` sin argumentos (`TypeError` devuelto como
+      resultado; helper envuelto por la B2, `sandbox_helpers.py:96-108`).
+    - La 2.ª leyó el adjunto con `ir.attachment`. Respuesta: 3 filas. La B2, cubierta solo en parte.
+  - **Log del tramo:** 2 ERROR y 2 Traceback, el 429 y el 503, los dos con failover. Sin `iap jsonrpc`.
+- **S-07:** queda como hueco de prueba (decisión de Sergio).
+- **Desviaciones del día:**
+  - **Clave del proveedor 2 cambiada** por Sergio (mismo modelo; `web_save` a las 15:41:39). Su cuenta desde entonces
+    son las `llm_response` con id > 389: 10 al acabar el día.
+  - **Cuota diaria por encima de 18**, la regla, sin parar: proveedor 1 con 36 desde las 08:00. Google devolvió un 429
+    diario solo en el turno 4 de S-11.
+  - **`spend_cap_tokens` subidos** por Sergio a las 17:04 (proveedor 1 a 3 000 000, a las 17:04:00; proveedor 2 a
+    2 000 000, a las 17:04:13). Antes, el 2 había pasado su tope de 1 000 000 en `ai_log` 402 (16:15:59).
+  - **Un solo recuento al final de S-11** en lugar de uno entre turnos.
+- **Clasificación de la 7.1 (Sergio, 11/12):**
+  - **k) a aa), R.** La k), con PNS-115 reservado. La l), con la mitigación «no generar claves MCP en la preproducción
+    hasta revisarlo».
+  - **Nuevas, R:** ab) y ac) (abajo, en la 7.1).
+  - **Ninguna FALLA abierta.**
+- **Fallo de t12 y `cuenta_log` (resto para el cierre):** la expresión del 429 (`t12_recuento.sh:85-86`, igual en
+  `cuenta_log` de `t10_paginas.sh`) quita `werkzeug`, pero no la línea «_create_log_entry SUCCESS - ID: 429» de
+  `ai_log`. Dio un FALLO falso en los recuentos de S-23. Arreglo: buscar el 429 junto a «HTTP», `status` o
+  `RESOURCE_EXHAUSTED`.
+- **Criterios del PR (sección 8):**
+  - **Árbol:** los `pns_*` de `05a29f0` (707 `1a78d629…`, 160 marcadores) son los de `be27e9c`, el commit de T10b.
+    Las baterías `tests-20261130-005146.log` (613 en verde) y `tests-20261130-005801.log` (laboratorio, 2 F) son de
+    T10b. No hay cambios en los `pns_*` hasta el HEAD (`git diff` vacío).
+  - **Lint, frente a `17.0`:** 7634 incidencias «nuevas» en 532 archivos: `17.0` no tiene los `pns_*` (PR #5) y
+    cuenta todo el código del fabricante como cambiado (por ejemplo, 209 `attrs`, que ya estaban en R17). Así, el
+    criterio «limpio frente a 17.0» no se puede cumplir.
+  - **Lint, frente a R17 (`bfa6b49`; solo los parches):** 2 incidencias nuevas y 1564 preexistentes en 67 archivos.
+    Las 2, de estilo, en el parche 32 (`pns_ai_mcp/models/ai_trusted_action.py`): `I001` (orden de los imports, :24) y
+    `C0415` (import dentro de la función, :94). Propuesta: el criterio, frente a R17; las 2, como resto.
+- **Pendientes tras la implantación (no bloquean el PR):**
+  - **t8 `PARTE=log` y t9.** t9 con `env.registry.signal_changes()` en `origenes.py`, o con el servidor reiniciado
+    después.
+  - **Revocar las claves MCP** de ADM, AIA, AIA2, U y U2 y las dos claves de IA (proveedores 1 y 2).
+  - **Rotar la contraseña de PostgreSQL** de la réplica.
+  - **Filas de `ai_api_key_wizard`** con la clave en claro (6 a 9; 7.1 l).
+  - **S-17 en `restos_pns_ai_17.md`:** el resultado del staging en la entrada PNS-84.
+  - **Los topes de tokens y el Lite:** devolver los topes o dejarlos, y archivar el Lite solo desde Proveedores.
+  - **Sección 6:** P-01 a P-08, ACT y S-32 están hechos y sin anotar. P-01 a P-08 en OK con
+    `t5-20261209-135113.txt`; ACT y S-32 en OK con `t7-20261209-140225.txt` (`#RES`, commit probado `05a29f0`).
+  - **La asíncrona 58 en `running`:** la cierra `_reclaim_stuck` al abrir Chatboo (`chatboo.py:571-588`).
+  - **La recarga por `limit_time_real`** en la réplica y su efecto en la preproducción (`workers` y límites de allí).
+- **Cuota al acabar:**
+  - **Proveedor 1:** 36 `llm_response` desde las 08:00; tokens del mes, unos 2,0 millones de 3 000 000.
+  - **Proveedor 2:** 30 en el día, 10 con la clave nueva; tokens del mes, unos 1,15 millones de 2 000 000.
 
 ## Anexo A. Ensayo local (30/11/2026, paso F3.2b)
 
