@@ -163,6 +163,14 @@ desde_tandas() {
 }
 # posición actual del log del servidor (0 si no existe)
 log_pos() { stat -c %s "$LOGF" 2>/dev/null || echo 0; }
+# log (entrada estándar) → un aviso por línea: la de fecha, sin fecha, hora ni PID, y sus líneas de
+# continuación unidas con « | ». Para contar avisos y no líneas (un 429 de Gemini ocupa seis) y sin el
+# «,429» de los milisegundos ni un PID 429 (día 4, 11/12/2026)
+log_avisos() {
+  awk '/^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] [0-9][0-9]:[0-9][0-9]:[0-9][0-9],[0-9][0-9][0-9] [0-9]+ / {
+      if (e != "") print e; sub(/^[^ ]+ [^ ]+ [^ ]+ /, ""); e = $0; next }
+    { e = e " | " $0 } END { if (e != "") print e }'
+}
 # espera al servidor tras arrancarlo: línea de arranque desde $1 y /web/login con 200
 esperar_web() {
   local i c=000
@@ -214,7 +222,8 @@ bloque_error() {
     | cut -c1-200 | sed 's/^/   | /'
 }
 indice() { ( cd "$SAL" && sha256sum "$(basename "$1")" >> indice.txt ); }
-# ejecuta main con la salida en un archivo nuevo de salidas/ y devuelve su código
+# ejecuta main con la salida en un archivo nuevo de salidas/ y devuelve su código; el código queda
+# en la última línea del archivo (#SALIDA|código=<rc>), antes de su huella en indice.txt
 lanzar() {
   local o rc
   mkdir -p "$SAL" && chmod 700 "$SAL"
@@ -223,6 +232,7 @@ lanzar() {
   main 2>&1 | tee "$o"
   rc=${PIPESTATUS[0]}
   set -e
+  echo "#SALIDA|código=$rc" >> "$o"
   indice "$o"
   echo "Guardado en $o"
   return "$rc"

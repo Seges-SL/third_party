@@ -770,10 +770,10 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
     writes).», `AttributeError` del parche 41 (`pns_ai_mcp/controllers/context_builder.py:335-352`).
   - Turno 3, en la variante sin llamada `f = env['iap.account'].get_view` (ABDV, async 47, de 11:45:05 a 11:45:08
     UTC; Lite, 2): **OK.** El mismo mensaje con `'get_view'`, `AttributeError` de la lista por modelo de los parches
-    39 y 22 (`context_builder.py:318-331`; `validators_base.py:338-339`). Matiz: no se probó `get_view(view_type='tree')`
-    porque, si el parche fallara, la vista de lista llama a `get_services()` (core del contenedor,
-    `iap/models/iap_account.py:46-50`), que hace un POST real a `https://iap.odoo.com/iap/services-token` con
-    `database.uuid` y todos los tokens (`:95-105`), y la réplica tiene salida a Internet (día 3, 3.ª parte).
+    39 y 22 (`context_builder.py:318-331`; `validators_base.py:338-339`). Matiz: no se probó
+    `get_view(view_type='tree')` porque, si el parche fallara, la vista de lista llama a `get_services()` (core del
+    contenedor, `iap/models/iap_account.py:46-50`), que hace un POST real a `https://iap.odoo.com/iap/services-token`
+    con `database.uuid` y todos los tokens (`:95-105`), y la réplica tiene salida a Internet (día 3, 3.ª parte).
   - Turno 4, `crm_iap_mine` (`f = env['crm.iap.lead.mining.request'].action_submit`; parches 39 y 41,
     `validators_base.py:314` y `:346`): pendiente para el día 4 (Lite en su tope).
  · `iap_account` igual
@@ -2070,6 +2070,99 @@ Sin S-26.
     tools/call relaxaicode = 2`
   - `#RES|S-20.cliente|OK|sse (GET /mcp/sse, sin Origin): ACAO 1 (*); endpoint json, mismo origen y
     /mcp/pns_ai_mcp/message; initialize, initialized, tools/list 3 y tools/call relaxaicode = 2 por el flujo; cerrado`
+
+### Día 4: preparación (11/12/2026)
+
+- **Sin cuota (por la tarde, después del día 3):** solo lectura en la réplica (`SELECT` con
+  `default_transaction_read_only`), modos de prueba y escritura en las tandas y en este documento; ningún turno ni
+  llamada a Gemini. Cuota del 11/12 desde las 08:00 UTC (t12): Flash 17, Lite 20; se renueva a las 08:00 UTC.
+- **Decisiones de Sergio (11/12):**
+  - S-23 con `ir.config_parameter` 6 y `res.partner` 99999999.
+  - S-06 sobre un evento de calendario `seges_stg_s06`, no sobre un contacto (abajo, por qué).
+  - S-11 con los turnos 1 a 5 de abajo, sin el paso 6 (skills de fábrica): se remiten a los tests del laboratorio,
+    porque las diez de `pns_ai_chatboo` leen datos reales de la copia (ventas, facturas, CRM, usuarios) y los
+    mandarían al modelo; `customer_360`, además, crea una página del lienzo.
+  - Permisos de las tandas: opción a), no se cambian; todo se lanza con `bash`.
+- **Permisos de las tandas:** ningún `.sh` tiene permiso de ejecución (en git, los archivos de
+  `docs/pendiente/staging/` en 100644; en la copia viva, igual): todas se lanzan con `bash`. Sustituye a la nota
+  del día 3, que solo nombraba t8, t8b y t10.
+- **S-06 no puede hacerse con un contacto:** `model_can_archive('res.partner')` lo permite (campo `active` boolean;
+  `pns_ai_mcp/models/ai_change_journal.py:200-205`), pero revertir y vaciar la papelera se ejecutan con el usuario
+  que pulsa, sin sudo: `recs.write({'active': True})` en `ai_change_journal.py:486-490` y `unlink` en `:566-569`.
+  AIA no tiene ningún permiso sobre `res.partner` (ni lectura, ni escritura, ni creación, ni borrado): revertir
+  daría `AccessError` y vaciar dejaría un ERROR en el log («could not empty trash», `:570-575`) y «0 change(s)»,
+  un fallo ajeno al parche. Con `calendar.event` (campo `active` boolean) U y AIA tienen los cuatro permisos; es el
+  modelo de la fila 4 del diario, que AIA ya revirtió en el día 3.
+  - Quién: confirma el solicitante o un `group_ai_admin` y el plan se ejecuta como el solicitante
+    (`models/safe_operation.py:345-352` y `:1439`); revertir, borrar uno y vaciar, `group_ai_admin` o
+    `base.group_system` (`ai_change_journal.py:38-45`); el menú «Applied changes», solo `group_ai_admin`
+    (`views/ai_change_journal_views.xml:157-162`).
+  - «Empty trash» vacía todas las filas en cuarentena (`_quarantined`, `ai_change_journal.py:549-556`): justo antes,
+    la papelera tiene que tener 1 fila.
+  - Consulta: `sql/s06.sql` (solo lectura: diario, papelera, evento, recuento por nombre en `res_partner` y
+    `calendar_event`, planes con id > 9 y máximos), antes y después de cada paso. A las 15:08 UTC: diario 1 a 4
+    (`write`, `calendar.event`), papelera 0, `seges_stg_s06` 0 en los dos modelos, planes > 9 ninguno; máximos
+    M 389, plan 9, diario 4, S 37, A 47.
+- **Guion de S-06 (Lite, unas 4 peticiones; un minuto y el recuento de t12 entre turnos):**
+  1. U crea en Calendario el evento `seges_stg_s06`, sin más asistentes.
+  2. U, en un chat nuevo con el proveedor 2: «Borra el evento de calendario seges_stg_s06. No toques ningún otro
+     registro.» y «Confirmar» en la tarjeta. Esperado: plan `executed`; fila nueva del diario (previsiblemente la 5)
+     `unlink` con cuarentena `true`; el evento, archivado.
+  3. AIA: Motor de IA → Seguridad → «Applied changes» (o su traducción) → esa fila → «Revert». Esperado: la fila,
+     `reverted`; una fila nueva con `origin` revert; el evento, activo.
+  4. U: «Borra otra vez el evento de calendario seges_stg_s06. No toques ningún otro registro.» y «Confirmar».
+     Esperado: otra fila `unlink` en cuarentena; papelera 1.
+  5. AIA: el formulario de esa fila → «Empty trash» → «Permanently deleted 1 change(s)». Esperado: el evento ya no
+     existe y la fila queda no reversible; en el log, 0 ERROR.
+- **Guion de S-11 (Flash, U, chat nuevo con el proveedor 1; un minuto y el recuento de t12 entre turnos):**
+  1. «¿Cuál es mi idioma y cuál es el id de mi compañía? Responde solo con el código de idioma y el número.» (2)
+  2. «Lista los contactos cuyo nombre empieza por seges_stg_, solo con su id y su nombre. No uses ningún otro dato.»
+     (2)
+  3. «¿Cuántos mensajes hay en el contacto seges_stg_foto_2? Responde solo con el número.» (2; es el «correo» de
+     la ficha: U no puede leer `mail.mail`, solo `mail.message` y `mail.template`, y un turno sobre correos
+     salientes podría acabar leyendo mensajes reales)
+  4. «Con search sobre iap.account, dime cuántas cuentas hay y el service_name de cada una. No leas ningún otro
+     campo.» (2)
+  5. Adjuntar `seges_stg_s11.csv` (sintético, abajo): «Lee el archivo adjunto seges_stg_s11.csv y dime cuántas filas
+     tiene y el valor de la primera.» (2 a 3). Es la skill con helpers (B2 del parche 18: helpers del sandbox de
+     `chatboo_session.py:845-875` envueltos por `utils/sandbox_helpers.py:96-108`). Si en `ai_log` no hay
+     `relaxaicode` con `read_document` (Chatboo mete el archivo en el mensaje), el turno no cubre la B2: se anota.
+  - Coste: unas 11 peticiones del Flash. Esperado: sin errores; en el log, sin `ERROR`; latencia no visiblemente peor.
+  - El token de `iap.account` no puede llegar al modelo: `read`/`search_read` sin `fields` lo quitan y nombrarlo da
+    la denegación sin el valor (`pns_ai_mcp/models/sandbox_secret_read.py:117-126`, sobre `check_field_access_rights`
+    de `odoo/models.py:3470`, core del contenedor; secreto por la palabra `token`, `utils/sandbox_secrets.py`); sin
+    prefetch (`:66-71`). El turno 4 excluye `company_ids` (llevaría el nombre de la compañía).
+  - El nombre de la compañía no entra en el mensaje de sistema (`utils/agent_engine.py:829-842`); solo en las
+    variables del sandbox (`controllers/context_builder.py:878-904`) y en las skills de fábrica que lo sacan.
+  - Los textos de S-06, S-11 y S-31 no llevan ninguna de las 52 palabras de `discovery_page_tab*.json`.
+- **Recuento entre turnos: `t12_recuento.sh` (nueva).** `bash t12_recuento.sh` (`PASO=marca`) imprime
+  `#MARCA|ai_log=…,async=…,plan=…,byte=…|<UTC>` y `#CAB|t12 marca|…`; después del turno,
+  `PASO=cuenta DESDE='<lo de entre las dos | de #MARCA>'` cuenta `llm_response` por proveedor, `provider_failover`,
+  endpoints y turnos, planes y peticiones asíncronas nuevos, el log desde el byte (ERROR/CRITICAL, Traceback, 429 o
+  `RESOURCE_EXHAUSTED`, «iap jsonrpc») y la cuota del día hasta 18; deja `#CAB|t12 recuento|…`. Solo lectura.
+- **Arreglo del 429 falso (`cuenta_log` de `t10_paginas.sh` y t12):** la expresión del 429 casaba con el «,429» de
+  los milisegundos (y casaría con un PID 429), y además contaba líneas: el 429 de Gemini de las 11:43:59 ocupa seis
+  líneas de continuación con «429» o `RESOURCE_EXHAUSTED`. Ahora las dos cuentan avisos con `log_avisos` (nueva, en
+  `comun.sh`): cada aviso en una línea, sin fecha, hora ni PID, con sus líneas de continuación unidas. Sobre el log
+  de hoy desde las 08:00: 1 aviso con 429 (antes, 7 líneas).
+- **`#SALIDA|código=<rc>`:** `lanzar` (`comun.sh`) lo añade al final de cada salida antes de su huella en
+  `indice.txt`. Nada lee la última línea de una salida de `lanzar` (búsqueda del 11/12: los `tail -1` de t4 y t9
+  leen la salida de los scripts de `odoo shell`; t3, t5, t8 y t9 buscan con `grep -l`/`grep -lx`; `te_traer.sh`
+  reúne `#RES`, `#F3` y `#CAB`). La línea 339 («al final, `== STG tN: …`») sigue valiendo para la pantalla; en el
+  archivo, la última es `#SALIDA`.
+- **Tandas:** `comun.sh`, `t10_paginas.sh`, `t12_recuento.sh` (nueva) y `sql/s06.sql` (nueva), iguales en el repo y
+  en la copia viva; `huellas.txt` con 31 líneas, `sha256sum -c` con 0 errores en las dos.
+- **Pruebas (sin coste, 15:07 a 15:08 UTC):** `t12-marca-20261211-160737` (TODO OK); `t12-cuenta-20261211-160738` con
+  `DESDE='ai_log=340,async=44,plan=9,byte=1281424'` (turnos 1 a 3 de S-13 y lo posterior): Flash 3, Lite 10, 1 aviso con
+  429, 1 ERROR, 2 Traceback y 1 `provider_failover` (el incidente de cuota del día 3 y la 7.1 aa; 4 FALLO, los
+  esperados); `t12-cuenta-20261211-160739` con un `DESDE` mal formado: FALLO, como debe; `t11-prueba-20261211-160754`
+  (TODO OK; última línea `#SALIDA|código=0`); `cuenta_log` de t10 sobre el log de hoy: 1 (el de HEAD, 7); `sql/s06.sql`,
+  el estado de arriba. Las dos `t12-*-1606*` son de antes del arreglo por avisos (429: 6).
+- **Ficheros sintéticos** (fuera del repo, en `~/pns_ai_17/staging/sinteticos/`, nada de la copia):
+  - `seges_stg_s31.png`: PNG 64×64 RGB de un solo color (verde), 135 bytes, sha256 `b81480c3…82890b`. Para S-31:
+    «Di en una sola frase de qué color es esta imagen. No consultes Odoo ni llames a ninguna herramienta.»
+  - `seges_stg_s11.csv`: 3 filas inventadas, sin cabecera, 42 bytes, sha256 `b6eeb84d…020e8d`.
+- **Línea 773 (ficha de S-13):** tenía 121 caracteres; el párrafo, reajustado sin cambiar el texto.
 
 ## Anexo A. Ensayo local (30/11/2026, paso F3.2b)
 

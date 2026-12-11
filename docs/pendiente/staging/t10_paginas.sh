@@ -95,13 +95,16 @@ log_entre() {
     }
     dentro' "$LOGF" 2>/dev/null || true
 }
-# cuenta <texto del log> <rótulo>: ERROR/CRITICAL, Traceback y 429 (sin las líneas de werkzeug,
-# que llevan el número de consultas)
+# cuenta <texto del log> <rótulo>: avisos con ERROR/CRITICAL, Traceback y 429 (sin los de werkzeug,
+# que llevan el número de consultas). Cuenta avisos, sin fecha, hora ni PID (log_avisos de comun.sh):
+# un 429 cuenta una vez y el «,429» de los milisegundos o un PID 429 no cuentan (día 4, 11/12/2026)
 cuenta_log() {
+  local s
+  s=$(printf '%s\n' "$1" | log_avisos)
   chk "$2: ERROR o CRITICAL" \
-    "$(printf '%s\n' "$1" | grep -cE '^[0-9-]+ [0-9:,]+ [0-9]+ (ERROR|CRITICAL) ' || true)" 0
-  chk "$2: Traceback" "$(printf '%s\n' "$1" | grep -c 'Traceback' || true)" 0
-  chk "$2: 429 o RESOURCE_EXHAUSTED" "$(printf '%s\n' "$1" | grep -v ' werkzeug: ' \
+    "$(printf '%s\n' "$s" | grep -cE '^(ERROR|CRITICAL) ' || true)" 0
+  chk "$2: Traceback" "$(printf '%s\n' "$s" | grep -c 'Traceback' || true)" 0
+  chk "$2: 429 o RESOURCE_EXHAUSTED" "$(printf '%s\n' "$s" | grep -v ' werkzeug: ' \
     | grep -cE '(^|[^0-9])429([^0-9]|$)|RESOURCE_EXHAUSTED' || true)" 0
 }
 # análisis de la página servida (archivo $1): una línea de booleanos y recuentos, sin valores
