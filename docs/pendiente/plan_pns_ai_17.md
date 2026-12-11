@@ -67,6 +67,16 @@
   Fase 3 en marcha (30/11/2026): plan del staging en `docs/pendiente/staging_pns_ai_17.md` (decisiones 254 a
   263).
 
+  Fase 3 hecha (11/12/2026). Staging en una réplica local de la preproducción de ADIPER (decisión 254 modificada),
+  del 30/11 al 11/12/2026, con el commit `05a29f0`.
+  - **Resultado:** todas las S en OK, observado, no aplica o hueco. S-26 bloqueada (P-09); S-07 queda como hueco;
+    S-23 c), incompleto. Ninguna F3-n y ninguna FALLA abierta; observaciones de la 7.1 clasificadas como R.
+  - **Merge** a `17.0`: `7ecb9e0` (PR #6), con el mismo árbol de los `pns_*` que el probado.
+  - **Implantación** en la preproducción de ADIPER (decisión 276): `-i` del merge el 11/12/2026, con humo en OK.
+  - **Réplica:** cerrada (t9, claves revocadas) y desmontada.
+  - **Detalle:** sección 11 de `staging_pns_ai_17.md` («Día 4: resultados», «Implantación» y «Cierre del staging»).
+    Restos nuevos, en esa misma sección y en la entrada PNS-84 de `restos_pns_ai_17.md`.
+
 ## Decisiones (Sergio, 22 y 23/11/2026)
 
 1. **Base:** la versión actual de la rama 17.0 del fabricante (descargada el 23/11/2026), no la entrega `pns_o19` del
@@ -117,7 +127,8 @@ Referencia de la 14 para comparar: `/home/soporte/pns_fabricante/3.1.973` (1.2.6
    `docs/pendiente/fase1_pns_ai_17_3996.md`. Hecha el 24/11/2026; el enlace con la fase 2, en su sección 8.
 3. **Fase 2:** portar y aplicar los parches en esta rama, con sus tests. Tandas y estado:
    `docs/pendiente/fase2_pns_ai_17_3996.md`. Cerrada el 30/11/2026; los restos, en `docs/pendiente/restos_pns_ai_17.md`.
-4. **Fase 3:** staging en la 17, cliente y merge commit en `17.0`.
+4. **Fase 3:** staging en la 17, cliente y merge commit en `17.0`. Hecha el 11/12/2026: merge `7ecb9e0` (PR #6) e
+   implantación en la preproducción de ADIPER; el registro, en `docs/pendiente/staging_pns_ai_17.md`, sección 11.
 
 ## Abierto
 

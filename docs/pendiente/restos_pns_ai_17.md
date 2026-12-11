@@ -123,6 +123,13 @@
     las claves por correo, los PIN y un token, y la lista sobrevive al cierre de sesión en esa pestaña;
   - por qué queda fuera: ya es PNS-84 (Seges asume el riesgo en la 14); la comprobación va al staging (fase 1,
     sección 7, puntos 4 y 5).
+  - resultado del staging (S-17, 10/12/2026; `staging_pns_ai_17.md`, ficha de S-17 y sección 6): **observado; R
+    (PNS-84)**. ADM y después AIA2 en la misma pestaña, con 2 filas ficticias en el listado de claves.
+    - Las filas quedan en claro en `sessionStorage` (`pns.key.pin.vault`, `key_pin_desk.js:47-55`).
+    - «Cerrar sesión» solo envía el `stop` del desk.
+    - Con AIA2, la pestaña sigue con las 2 filas, el chip «Esta pestaña tiene claves» y la mesa se abre sola.
+    - «Vaciar» envía `stop`.
+    - Se confirma el efecto descrito arriba; sigue como resto aceptado.
 - **PNS-75, copiar como TSV:**
   - origen: fase 1, sección 5 (antecedentes de F1-10); PNS-75 en `14.0:docs/pendiente/informe_fabricante_pns_ai.md`;
   - efecto: la copia de tablas no neutraliza las fórmulas; con el copiar celda de F1-10, el texto copiado lo puede

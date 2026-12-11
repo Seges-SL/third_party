@@ -6,15 +6,21 @@
 - **Propósito:** reunir en una sola lista, sin duplicados, las comprobaciones del staging de `pns_base`,
   `pns_ai_mcp` y `pns_ai_chatboo` con los parches de la fase 2, y anotar aquí sus resultados. Es el paso previo
   al PR a `17.0` (decisiones 114 y 257).
-- **Commit probado:** (vacío hasta la primera pasada).
-- **Staging** (a rellenar en la primera pasada):
-  - VPS e instancia (Docker):
-  - BD y origen (cliente o demostración; fecha de la copia):
-  - neutralizada (correo saliente y crons):
-  - fecha del core de Odoo 17 (el laboratorio usa 17.0-20260908):
-  - URL:
-  - proveedor de IA y modelo (clave propia del staging, decisión 255):
-  - compañía B (sí o no, con el visto bueno del cliente):
+- **Commit probado:** `05a29f0` (árbol de los `pns_*` 707 `1a78d629…9d150a4`, 160 marcadores; el mismo que el
+  merge `7ecb9e0` de `17.0`, PR #6).
+- **Staging** (rellenado el 11/12/2026, al cerrar):
+  - VPS e instancia (Docker): ninguno; réplica local en el equipo de Sergio, proyecto `stg_pns_ai_17` (decisión 254
+    modificada); desmontada después del cierre (decisión de Sergio, 11/12/2026);
+  - BD y origen (cliente o demostración; fecha de la copia): `stg_pns_ai_17`, del backup programado de la
+    preproducción de ADIPER del 30/11/2026 05:18 (decisión 264); R17 → datos «antiguos» → `-u` al HEAD;
+  - neutralizada (correo saliente y crons): sí, `odoo neutralize` (N-1: solo el servidor ficticio y el autovacuum) y
+    los endpoints de IAP con t11;
+  - fecha del core de Odoo 17 (el laboratorio usa 17.0-20260908): 17.0-20260908, el de la imagen del cliente;
+  - URL: `http://127.0.0.1:8190`;
+  - proveedor de IA y modelo (clave propia del staging, decisión 255): Gemini con protocolo OpenAI; proveedor 1
+    `models/gemini-3.6-flash` y proveedor 2 `models/gemini-3.5-flash-lite`; claves revocadas al cerrar;
+  - compañía B (sí o no, con el visto bueno del cliente): no (decisión 259).
+- **Implantación:** en la preproducción de ADIPER el 11/12/2026, con `-i` del merge `7ecb9e0` (sección 11).
 - **Quién ejecuta:** Sergio, a mano; las comprobaciones funcionales de pantallas también las puede hacer su jefe.
   El agente prepara los `SELECT` y los `curl` y pasa aquí los resultados que Sergio le pegue (decisión 256).
 - **Fuentes** (solo las referencias; el detalle, en cada sitio):
@@ -1373,16 +1379,16 @@ modelo por una causa del entorno; repetirlo lo decide Sergio).
 | id | Estado | Fecha | Quién | Nota / evidencia |
 |---|---|---|---|---|
 | N-1 | OK | 04/12/2026 | agente | tras el bloque B y las repeticiones (también el 30/11/2026, tras el bloque A) |
-| P-01 | pendiente | | | |
-| P-02 | pendiente | | | |
-| P-03 | pendiente | | | |
-| P-04 | pendiente | | | |
-| P-05 | pendiente | | | |
-| P-06 | pendiente | | | |
-| P-07 | pendiente | | | |
-| P-08 | pendiente | | | |
+| P-01 | OK | 09/12/2026 | t5 | `t5-20261209-135113.txt` (`#RES`), antes del `-u`; `crm_iap_mine` y `spreadsheet*` |
+| P-02 | OK | 09/12/2026 | t5 | `t5-20261209-135113.txt` (`#RES`), antes del `-u`; 0 lectores de portal |
+| P-03 | OK | 09/12/2026 | t5 | `t5-20261209-135113.txt` (`#RES`), antes del `-u`; regla del 28 sin `noupdate` |
+| P-04 | OK | 09/12/2026 | t5 | `t5-20261209-135113.txt` (`#RES`), antes del `-u`; 2 filas, instantánea en `antes-*` |
+| P-05 | OK | 09/12/2026 | t5 | `t5-20261209-135113.txt` (`#RES`), antes del `-u`; 0 URL activas |
+| P-06 | OK | 09/12/2026 | t5 | `t5-20261209-135113.txt` (`#RES`), antes del `-u`; ADM, AIA y AIA2; 0 OAuth o LDAP |
+| P-07 | OK | 09/12/2026 | t5 | `t5-20261209-135113.txt` (`#RES`), antes del `-u`; orígenes vacíos |
+| P-08 | OK | 09/12/2026 | t5 | `t5-20261209-135113.txt` (`#RES`), antes del `-u`; 0 vistas |
 | P-09 | bloqueada | 09/12/2026 | Sergio | sin HTML en la burbuja: la causa fue el 429 de la 2.ª ronda, no la regla `no-tool-as-final` (que solo añade una ronda); 09/12: el diseño A no la desbloquea (`no-tool-as-final` aparta el fragmento); no se repite (opción C); véase `#RES` P-09 |
-| ACT | pendiente | | | |
+| ACT | OK | 09/12/2026 | t7 | `t7-20261209-140225.txt`: `-u` de los tres, solo los WARNING conocidos |
 | S-01 | OK | 10/12/2026 | t8b (AIA) | por HTTP (call_kw de los botones), U2 (`is_ai_external_url`) y proveedor 1 (temperatura) con inversos; 1 INFO por «Review», 0 en la que falla; el log, por tramos; ficha y `#RES` |
 | S-02 | OK | 10/12/2026 | t8b | `get_views` de las 2 pantallas en 4 asistentes: AIA y AIA2 sí, NOAI `AccessError`; `#RES` |
 | S-03 | OK | 09/12/2026 | ADM y U | tres planes confirmados por ADM: contraseña la 1.ª vez y pasados 10 min, no antes; véase `#RES` |
@@ -1414,7 +1420,7 @@ modelo por una causa del entorno; repetirlo lo decide Sergio).
 | S-29 | OK | 10/12/2026 | U y U2 | «primera vez» y resto; con el Lite archivado, el 1 por defecto; `#RES` |
 | S-30 | OK | 10/12/2026 | U | `consola.js`: errores=0, luxon=0; modal del análisis abierto; sin turno; ficha y `#RES` |
 | S-31 | OK | 11/12/2026 | U | sin modelo: sesión 38 borrada con 2 adjuntos y 2 asíncronas (parche 11); 7.1 ab |
-| S-32 | pendiente | | | |
+| S-32 | OK | 09/12/2026 | t7 | `t7-20261209-140225.txt`: regla del 28 con `noupdate` f |
 | S-33 | OK (U); UA no aplica: sin compañía B (decisión 259), T5a §10 | 10/12/2026 | U | contacto 79577: foto como `data:image/png`, 0 `/web/image`, 0 tokens, sin URLs externas; `note_page_waiting` sin cubrir; ficha y `#RES` |
 | S-34 | OK | 10/12/2026 | t10 (U, NOAI, U2 y AIA) | `t10 PARTE=s34` por HTTP con dos copias de la sesión 28: NOAI lee sin el panel, U2 404, AIA ve todas, `write` y `action_unshare` `AccessError`, `unlink` OK; página 1 intacta; ficha y `#RES` |
 | S-35 | OK | 11/12/2026 | t10 (U y NOAI) y Sergio (U, Chrome) | variante de 0 peticiones (decisión de Sergio): recurso externo inyectado desde la consola en las sesiones 9, 28 y 33 y la página 1; `t10 PARTE=s35` (cabecera, prefijo, meta y `data:image`) y Chrome (bloqueos dobles en el marco, simples en las descargas sin conexión); ficha y `#RES` |
@@ -2313,6 +2319,72 @@ Cambio de planes (Sergio): el staging se termina el 11/12, sin esperar a la cuot
 - **Cuota al acabar:**
   - **Proveedor 1:** 36 `llm_response` desde las 08:00; tokens del mes, unos 2,0 millones de 3 000 000.
   - **Proveedor 2:** 30 en el día, 10 con la clave nueva; tokens del mes, unos 1,15 millones de 2 000 000.
+
+### Implantación (11/12/2026, preproducción de ADIPER, merge `7ecb9e0`)
+
+Decisión 276: paso aparte después del merge (PR #6), con `-i` directo y una lista corta de humo. Lo ejecutó Sergio con
+el guion del agente (a) inventario, b) copia, c) código, d) límites, e) instalación, f) crons, g) humo y h) vuelta
+atrás). Horas en UTC.
+
+- **Dónde:** VPS de preproducción de ADIPER, instancia en `/opt/odoo` (contenedores `odoo17_server` y `odoo17_db`),
+  BD `EJERCICIO_FINAL`. ADIPER y ADIPER_PRODUCCION (antiguas) no se tocaron.
+- **Código:** `third_party` actualizado con `uprepo` de `80325cf` a `7ecb9e0`. Trajo además
+  `exaly_no_auto_subscribe_notify`, que no se instala. Huella de los `pns_*` en el VPS: 707 `1a78d629…9d150a4`, la del
+  staging.
+- **Copia previa** en `~/impl_pns/` (`F=20261211-175907`): dump de `EJERCICIO_FINAL` con 1795 tablas, sha256
+  `a4545d4a…5b12f6c`; `third_party` en `.tar.gz`, sha256 `04b5f168…609d330`.
+- **Instalación:** `-i pns_base,pns_ai_mcp,pns_ai_chatboo` a las 18:07, con `--stop-after-init`: 0 ERROR y 0
+  Traceback, registro en 78 s. Versiones 17.0.1.2.92, 17.0.3.1.996 y 17.0.2.1.597, las tres en `installed`.
+- **Crons:** los 7 de los `pns_*`, desactivados.
+- **`odoo.conf`:** `workers = 5` y `limit_time_real = 2400`, sin cambios (el paso d) no hacía falta: 2400 > 600).
+- **Configuración:**
+  - el administrador (uid 9) recibe «IA Administrador»;
+  - proveedor 1 con `models/gemini-3.5-flash-lite` (el 3.6 Flash no tenía cuota);
+  - clave MCP solo para el uid 9, que Chatboo exige (`chatboo_access.py:7-31`);
+  - `ai_api_key_wizard` borrado por SQL después de generarla (mitigación de la 7.1 l).
+- **Humo:** `/web/login` 200; icono de Chatboo visible para el administrador; un turno de prueba respondió «listo».
+- **Incidencias:**
+  - **El `umask 077` del guion** dejó sin lectura para el contenedor lo que se creó con él. Se corrigió con
+    `chmod go+rX`; el próximo guion no lleva `umask 077` en los pasos que escriben en la instancia.
+  - **Errores previos en ADIPER y ADIPER_PRODUCCION**, ajenos a los `pns_*`.
+- **Vuelta atrás, si hiciera falta:** restaurar el dump de la copia previa (y `third_party` desde su `.tar.gz`).
+
+### Cierre del staging (11/12/2026, réplica local `stg_pns_ai_17`)
+
+- **`t8 PARTE=log`** (`t8-log-20261211-193456.txt`, log desde t7): FALLO, pero sin errores nuevos. Los 8 ERROR ya
+  estaban registrados:
+  - 2 del 1.er intento de S-06 (el id 310);
+  - 2 `ReadTimeout` de 45 s (09/12 y 10/12);
+  - el 429 por minuto de S-13 turno 1;
+  - el 503 de S-23 b);
+  - el 429 diario de S-11 turno 4;
+  - el 503 de S-11 turno 5.
+  - Por S: S-01 observado (22 «Caches invalidated», una por cada «Review»); S-28 no aplica; S-31 OK; S-39 observado
+    (0 «the page kept»).
+- **t9:** `t9-20261211-193507.txt` (prueba) y `t9-20261211-194049.txt` (`CONFIRMAR=1`), las dos en TODO OK. Contacto
+  hostil 0, planes pendientes 0, orígenes como en P-07 (vacíos), servicio «pruebas» parado, 7 usuarios y 9 contactos
+  `seges_stg_` archivados y N-1 en OK.
+- **Revocado:**
+  - **Claves MCP** de ADM, AIA, AIA2, U y U2, por SQL después de t9 (los usuarios ya estaban archivados).
+  - **`ai_api_key_wizard`:** filas 1 a 9 borradas. Las 9 tenían la clave en claro, no solo de la 6 a la 9.
+  - **Claves de Gemini:** revocadas en Google; los dos proveedores, sin clave y archivados.
+  - **Contraseña de PostgreSQL** de la réplica, rotada, con el web reiniciado. El reinicio aplica también los orígenes
+    vacíos: `origenes.py` no llama a `signal_changes()`.
+  - **Cliente MCP de escritorio y página local del 8765:** no quedaba nada.
+- **Comprobación final del cierre:** 11 de 11 en OK (`ai_mcp_user` sin hash, `ai_api_key_wizard` vacío, proveedores
+  sin clave y archivados, `seges_stg_` archivados, orígenes vacíos, «pruebas» parado, `/web/login` 200, `.env` en
+  600 y t9 en TODO OK).
+- **Sección 6:** P-01 a P-08, ACT y S-32, anotados en OK con `t5-20261209-135113.txt` y `t7-20261209-140225.txt` (los
+  pendientes del día 4).
+- **Restos del cierre:**
+  - **Falso 429 de t12 y `cuenta_log`:** la expresión de `t12_recuento.sh:85-86` (y la de `cuenta_log` de
+    `t10_paginas.sh`) cuenta como 429 la línea «_create_log_entry SUCCESS - ID: 429» de `ai_log`. Afecta solo a las
+    tandas, no a los módulos.
+  - **Estilo del parche 32:** 2 incidencias de lint frente a R17 en `pns_ai_mcp/models/ai_trusted_action.py` (`I001`
+    en :24 y `C0415` en :94).
+  - **La contraseña de PostgreSQL sigue viéndose en `ps`** con esta imagen: el entrypoint la pasa como
+    `--db_password`.
+- **Réplica:** se desmonta después de este [DOC] (decisión de Sergio).
 
 ## Anexo A. Ensayo local (30/11/2026, paso F3.2b)
 
