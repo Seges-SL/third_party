@@ -74,8 +74,8 @@
 
    | Gravedad | Abierto; corregido por Seges | Abierto; Seges asume el riesgo | Abierto | Total |
    |---|---|---|---|---|
-   | Media | 2 (PNS-119, PNS-121) | 0 | 1 (PNS-127) | 3 |
-   | Baja | 7 (PNS-116 a PNS-118, PNS-122 a PNS-125) | 1 (PNS-120) | 7 (PNS-115, PNS-126, PNS-128 a PNS-132) | 15 |
+   | Media | 3 (PNS-119, PNS-121, PNS-122) | 0 | 1 (PNS-127) | 4 |
+   | Baja | 6 (PNS-116 a PNS-118, PNS-123 a PNS-125) | 1 (PNS-120) | 7 (PNS-115, PNS-126, PNS-128 a PNS-132) | 14 |
    | **Total** | **9** | **1** | **8** | **18** |
 
    PNS-121 y PNS-125 están corregidos solo en parte en nuestra instalación (§4).
@@ -87,8 +87,9 @@
    - **La confirmación de operaciones sigue sin ligarse al usuario** (PNS-54), y siguen los restos de PNS-01, PNS-02
      y PNS-07.
    - **De lo nuevo,** el HTML que escribe el modelo puede impedir que se pinte la tarjeta de confirmación (PNS-119)
-     y elegir el registro sobre el que actúa la siguiente orden del usuario (PNS-121); y la clave MCP que genera el
-     asistente queda en claro en la base de datos (PNS-127).
+     y elegir el registro sobre el que actúa la siguiente orden del usuario (PNS-121); la tarjeta del plan permite
+     enumerar nombres de registros que el usuario no puede leer (PNS-122); y la clave MCP que genera el asistente
+     queda en claro en la base de datos (PNS-127).
 6. **Lo que funciona bien.** Queremos dejar constancia de que el paso a Odoo 17 es sólido: sus tests pasan sin
    fallos sobre 3.1.996 sin ninguna corrección nuestra (249 tests, 0 fallos y 0 errores, en el laboratorio, el
    23/11/2026); la instalación de los módulos con nuestras correcciones en una preproducción de Odoo 17 terminó sin
@@ -144,6 +145,8 @@ está en el informe de 3.1.973 (sección indicada); aquí solo decimos lo propio
 12. **PNS-119 (Media, nuevo).** El HTML del modelo impide que se pinte la tarjeta de confirmación; la operación sigue
     pendiente en Autorizaciones (§4).
 13. **PNS-127 (Media, nuevo).** La clave MCP generada queda en claro en la base de datos y en sus copias (§4).
+14. **PNS-122 (Media, nuevo).** Un AI Writer puede proponer un plan sobre registros que no puede leer y ver sus
+    nombres antes de confirmar; cancelando después, los enumera (§4).
 
 **Para los puestos 1 a 4 les pedimos una fecha prevista de corrección.** Los puestos 5 a 10 siguen en este orden, y
 el resto (los demás abiertos de §3, las fichas de §4 y las observaciones de §6) es de menor urgencia.
@@ -212,7 +215,7 @@ revisar en 3.1.996)**, el estado del informe de 3.1.973, que no hemos vuelto a m
   de PNS-26.
 - **NO APLICA (3.1.996):** la compatibilidad sin número de la entrega del 08/10 (como PNS-81).
 
-### 3.2 Corregidos y parciales comprobados en 3.1.996
+### 3.2 Corregidos y otros comprobados en 3.1.996
 
 **Corregidos.** Siguen corregidos en 3.1.996. Donde teníamos una corrección propia que su versión ya cubre, la
 retiramos y conservamos el test como prueba de no regresión: los de esta lista están en verde sobre 3.1.996.
@@ -220,8 +223,9 @@ retiramos y conservamos el test como prueba de no regresión: los de esta lista 
 - **PNS-101 (Crítica) y PNS-36 (Media) — entornos reales y nombre de la base de datos desde la caja A:**
   `GuardedSandboxEnv` (`pns_ai_mcp/controllers/context_builder.py`, idéntico a 3.1.973). Nuestros tests negativos,
   en verde.
-- **PNS-83 (Alta) — canje del PIN sin límite:** `_collect_pin` (`pns_ai_mcp/models/key_pin_desk.py:185`) y
-  `_redeem_key_pin` (`models/mcp_user.py:785`) son privados. En 3.1.996 nada llama a `_redeem_key_pin` (PNS-128).
+- **PNS-83 (Alta) — Entrega de claves MCP por PIN sin grupo y sin límite efectivo de intentos:** `_collect_pin`
+  (`pns_ai_mcp/models/key_pin_desk.py:185`) y `_redeem_key_pin` (`models/mcp_user.py:785`) son privados. En 3.1.996
+  nada llama a `_redeem_key_pin` (PNS-128).
 - **PNS-90 (Alta), PNS-91 (Media) y PNS-85 (Media) — caché de `fetch_url`, `ensure_domain_whitelisted` y caché de
   parámetros de skills:** tests de no regresión en verde.
 - **PNS-30 (Media), `ai.log` a nombre de otro, y los `log_*` públicos del motor:** los `log_*` son privados
@@ -239,11 +243,11 @@ retiramos y conservamos el test como prueba de no regresión: los de esta lista 
   empieza por `=`, `+`, `-` o `@`, salvo los números. Lo que no neutraliza es el «copiar celda», que copia un texto
   que puede elegir el modelo (PNS-120), y la copia en texto plano cuando el mensaje no tiene tabla (§6.2).
 
-**Parciales (siguen como en 3.1.973).**
+**Sin cambio en 3.1.996, con algo que añadir.**
 
 - **PNS-50 y PNS-77 (Baja; Seges asume el riesgo) — tests:** los mismos que en 3.1.973. `unit_tests/` sigue sin
   venir (`pns_ai_mcp/tests/test_relaxaicode_sandbox_escapes_e2e.py:6-13`; `pns_base/README.md:69`), y el Chatboo trae
-  los dos tests de 3.1.973. Sus tests pasan sobre 3.1.996 sin ninguna corrección: 249, sin fallos ni errores.
+  los dos tests de 3.1.973.
 - **PNS-84 (Media; Seges asume el riesgo) — PIN y clave en tránsito:** `pns_ai_mcp/models/key_pin_desk.py` es
   idéntico a 3.1.973. En la réplica lo hemos visto:
   - la mesa del PIN guarda en el `sessionStorage` de la pestaña, en claro, las claves, los PIN y un token
@@ -254,10 +258,10 @@ retiramos y conservamos el test como prueba de no regresión: los de esta lista 
     datos.
   - **Petición:** la de la entrega anterior, y vaciar la lista al cerrar sesión. Véase también PNS-128: en 3.1.996 la
     parte del PIN no tiene quien la canjee.
-- **Lienzo y páginas compartidas (§5.2 del informe de 3.1.973; abiertos, corregidos por Seges):**
-  `pns_ai_chatboo/models/chatboo_canvas.py`, `models/chatboo_canvas_page.py` y `security/security.xml` son idénticos
-  a 3.1.973, y `_page_url` y `_page_edit` siguen alcanzables desde el turno por las ayudas del lienzo. Lo descrito
-  allí sigue. Nuestras correcciones, validadas en la réplica.
+**Lienzo y páginas compartidas (§5.2 del informe de 3.1.973): abiertos, corregidos por Seges.**
+`pns_ai_chatboo/models/chatboo_canvas.py`, `models/chatboo_canvas_page.py` y `security/security.xml` son idénticos a
+3.1.973, y `_page_url` y `_page_edit` siguen alcanzables desde el turno por las ayudas del lienzo. Lo descrito allí
+sigue. Nuestras correcciones, validadas en la réplica.
 
 ### 3.3 PNS-71 reabierto: `/chatboo/providers` vuelve a listar todos los proveedores activos (Baja)
 
@@ -272,8 +276,8 @@ retiramos y conservamos el test como prueba de no regresión: los de esta lista 
   PNS-71 pedía no exponer.
 - **Petición:** que la lista del selector no salga de la red de «todos los proveedores activos», o que en ese caso
   solo dé el nombre visible.
-- **En nuestra instalación:** corregido como en 3.1.973: sin cadena en el agente, la ruta no lista proveedores, y el
-  turno se resuelve igual que antes (validado en la réplica, con y sin cadena).
+- **En nuestra instalación:** corregido como lo hacía 3.1.973: sin cadena en el agente, la ruta no lista
+  proveedores, y el turno se resuelve igual que antes (validado en la réplica, con y sin cadena).
 
 ### 3.4 No aplican en Odoo 17
 
@@ -295,7 +299,7 @@ retiramos y conservamos el test como prueba de no regresión: los de esta lista 
 - **Lo que cierra Odoo 17:** la caja A nace con caché y transacción propias. Un valor que estaba en la caché de quien
   llama ya no se lee desde ella (comprobado por test: la caché de la caja A está vacía al abrirse).
 - **Lo que sigue:** lo que el propio código del módulo lee con `sudo()` dentro de la caja A queda en su caché, y el
-  código del usuario lo lee después sin comprobación (comprobado por test, en rojo sobre 3.1.996):
+  código del usuario lo lee después sin comprobación (nuestro test negativo falla sobre 3.1.996 sin correcciones):
   - V1: el cálculo de `ai.api.server.auth_call_preview` (`pns_ai_mcp/models/external_server.py:211`, calculado en
     `:383-393`) lee `self.sudo().auth_token` (`:393`);
   - V2: `ai.mcp.user.user_has_mcp_api_key` (`models/mcp_user.py:314-322`) busca con `sudo()` (`:318`) y lee
@@ -303,7 +307,10 @@ retiramos y conservamos el test como prueba de no regresión: los de esta lista 
   - a esos registros se llega con un campo `Reference`, que salta la puerta de los modelos de credenciales
     (`RELAXAICODE_CREDENTIAL_MODELS`, `controllers/validators_base.py:189`, comprobada en `:426`);
   - además, los secretos calculados del core (`res.users.totp_secret` y `res.partner.signup_token`) se leen sin
-    comprobación aunque no haya nada en la caché.
+    comprobación aunque no haya nada en la caché. Por test (nuestro test negativo falla sobre 3.1.996 sin
+    correcciones) y por lectura: los dos se calculan leyendo la columna por SQL, sin pasar por la lectura que
+    protege la caja A (`addons/auth_totp/models/res_users.py:24` y `:177-183`;
+    `addons/auth_signup/models/res_partner.py:27` y `:55-58`).
 - **Corrección sugerida:** la de 3.1.973 (comprobar también los valores que están en la caché o que se calculan,
   dentro de la caja A y en `su`; cerrar los modelos de credenciales por el modelo del registro, no por la forma de
   llegar a él).
@@ -330,7 +337,7 @@ indica si el mismo código está en la serie 14.
 | PNS-119 | Media | El HTML del asistente impide pintar la tarjeta de confirmación | Sí | Corregido |
 | PNS-120 | Baja | El HTML del asistente imita los mandos del chat | Sí | Seges asume el riesgo |
 | PNS-121 | Media | Filas marcadas: el modelo elige el sujeto de la orden | Sí | Corregido en parte |
-| PNS-122 | Baja | La tarjeta del plan muestra nombres que el usuario no puede leer | Sí | Corregido |
+| PNS-122 | Media | La tarjeta del plan muestra nombres que el usuario no puede leer | Sí | Corregido |
 | PNS-123 | Baja | El SSE de `/mcp*` mete el código del agente sin escapar | Sí | Corregido |
 | PNS-124 | Baja | `session_file` deja pasar siempre al creador | Sí | Corregido |
 | PNS-125 | Baja | Las rutas del Chatboo devuelven el texto de la excepción | Sí | Corregido en parte |
@@ -344,21 +351,36 @@ indica si el mismo código está en la serie 14.
 
 ### PNS-115 — El servidor no comprueba que los ids del plan sean los que encontró la búsqueda
 
-- **Gravedad:** Baja · **Verificación:** réplica con el proveedor real (observado); lectura de código en 3.1.996 ·
-  **Módulo:** pns_ai_mcp (misma familia que PNS-121) · **En 3.1.973:** también (archivos idénticos).
-- **Ubicación:** `pns_ai_mcp/controllers/safe_plan_validate.py:271-275` (un `write` solo exige `ids` o `domain`);
-  `controllers/safe_plan.py:222-300` (`request_safe_plan`) y `:371-391` (`tool_safe_plan_request`).
-- **Comportamiento:** el modelo pasa a `safe_plan_request` los ids que quiera, y el servidor no los cruza con los que
-  devolvieron las lecturas del turno. En la réplica, una búsqueda devolvió un registro y el plan propuso escribir en
-  otro id, un registro distinto de la copia. Lo único que lo delataba era el nombre del destino en la tarjeta
-  (`_step_targets`, `controllers/safe_plan_describe.py:190-199`).
-- **Impacto:** un error o una inyección del modelo dirige la escritura a un registro distinto del que el usuario ha
-  visto. La escritura exige la confirmación del usuario y va con sus permisos: sin escalada.
-- **Cómo comprobarlo:** pedir en el chat un cambio sobre un registro buscado por nombre. Si el modelo propone otro id,
-  el plan se acepta y solo el nombre de la tarjeta lo muestra.
-- **Corrección sugerida:** anotar en el turno los ids que han devuelto las lecturas y, si el plan escribe en otros,
-  avisarlo en la tarjeta de forma destacada (o resolver el destino en el servidor a partir de la búsqueda).
-- **En nuestra instalación:** sin corregir.
+- **Gravedad:** Baja · **Verificación:** réplica con el proveedor real (observado, con nuestras correcciones
+  instaladas); lectura de código en 3.1.996 · **Módulo:** pns_ai_mcp (misma familia que PNS-121) · **En 3.1.973:**
+  también (archivos idénticos).
+- **Ubicación:** `pns_ai_mcp/controllers/safe_plan_validate.py:271-275` (un `write` solo exige `ids` o `domain`) y
+  `:278-279` (lo mismo para un `unlink`); `controllers/safe_plan.py:222-300` (`request_safe_plan`) y `:371-391`
+  (`tool_safe_plan_request`; el título lo pasa el modelo, `:375`); `controllers/safe_plan_describe.py:190-199`
+  (`_step_targets`, el resumen de los destinos que escribe el servidor).
+- **Comportamiento:**
+  - el modelo pasa a `safe_plan_request` los ids que quiera, y el servidor no los cruza con los que devolvieron las
+    lecturas del turno;
+  - en la réplica, una búsqueda devolvió un registro y el plan propuso un `unlink` sobre otro id, que no existía. El
+    título de la tarjeta, que escribe el modelo, nombraba el registro buscado; el resumen del servidor mostraba solo
+    el id (en nuestra instalación, «#<id>»; en 3.1.996 sin correcciones, por lectura, la lista de ids, porque
+    `_names_for` descarta los que no existen y `_step_targets` cae a `str(ids)`, `:195`). Al ejecutar, el servidor
+    lo rechazó sin tocar nada;
+  - si el id hubiera existido y el usuario hubiera podido borrarlo, se habría borrado ese registro, con una tarjeta
+    cuyo título decía otro.
+- **Impacto:** un error o una inyección del modelo dirige la escritura o el borrado a un registro distinto del que el
+  usuario ha visto. Exige la confirmación del usuario y va con sus permisos: sin escalada. Lo único que lo delata es
+  el resumen del servidor, que el título de la tarjeta puede contradecir.
+- **Cómo comprobarlo:** pedir en el chat un cambio o un borrado de un registro buscado por nombre. Si el modelo
+  propone otro id, el plan se acepta, el título sigue nombrando el registro buscado y solo el resumen de los destinos
+  muestra el otro.
+- **Corrección sugerida:**
+  - anotar en el turno los ids que han devuelto las lecturas y, si el plan escribe o borra en otros, avisarlo en la
+    tarjeta de forma destacada (o resolver el destino en el servidor a partir de la búsqueda);
+  - que el título de la tarjeta no pueda contradecir los pasos del plan: generarlo en el servidor a partir de
+    `plan_steps`, o marcarlo cuando no coincide con los destinos.
+- **En nuestra instalación:** sin corregir. El resumen de los destinos muestra el id de lo que el usuario no puede
+  leer o no existe (nuestra corrección de PNS-122).
 
 ### PNS-116 — `name_get` sin efecto en Odoo 17: el modelo del proveedor se ve por su identificador
 
@@ -476,8 +498,9 @@ indica si el mismo código está en la serie 14.
 ### PNS-121 — Las filas marcadas dejan al modelo elegir el sujeto de la siguiente orden
 
 - **Gravedad:** Media · **Verificación:** test en el laboratorio sobre 3.1.996; réplica con el proveedor real, de
-  punta a punta · **Módulos:** pns_ai_chatboo, pns_ai_mcp (misma familia que PNS-115; con PNS-119, la tarjeta puede
-  no pintarse) · **En 3.1.973:** también (`record_marks.py` y `chatboo_row_marks.js`, idénticos).
+  punta a punta (observado con nuestras correcciones instaladas) · **Módulos:** pns_ai_chatboo, pns_ai_mcp (misma
+  familia que PNS-115; con PNS-119, la tarjeta puede no pintarse) · **En 3.1.973:** también (`record_marks.py` y
+  `chatboo_row_marks.js`, idénticos).
 - **Ubicación:** `pns_ai_chatboo/static/src/js/chatboo_row_marks.js:25-41` (toma el modelo, el id y la etiqueta del
   enlace `a.o_ai_namelink`) y `static/src/js/chatboo_turn.js:59-62`; `controllers/chatboo.py:836` →
   `remember_marks` (`models/chatboo_session.py:1450-1459`); `pns_ai_mcp/utils/record_marks.py:35-62` (`clean_marks`,
@@ -489,9 +512,9 @@ indica si el mismo código está en la serie 14.
 - **Lo que lo limita:** las lecturas van con los permisos del usuario; ninguna escritura en Odoo se confirma sola; y la
   tarjeta muestra el modelo y el nombre real de los destinos (en 3.1.996, leídos con `sudo`: PNS-122). El título de
   la tarjeta lo escribe el modelo.
-- **Impacto:** el modelo elige el registro sobre el que actúa la orden del usuario. En la réplica, con el enlace de
-  una fila cambiado, el modelo propuso el plan sobre el registro de la marca sin buscarlo, y el título de la tarjeta
-  llevaba la etiqueta falsa.
+- **Impacto:** el modelo elige el registro sobre el que actúa la orden del usuario. En la réplica, con nuestras
+  correcciones instaladas y el enlace de una fila cambiado, el modelo propuso el plan sobre el registro de la marca
+  sin buscarlo, y el título de la tarjeta llevaba la etiqueta falsa.
 - **Cómo comprobarlo:** `remember_marks` conserva la marca de un registro que no existe y la de un
   `ir.config_parameter` que el usuario no puede leer.
 - **Corrección sugerida:** guardar solo las marcas de registros que existen, que el usuario puede leer y que el turno
@@ -501,20 +524,34 @@ indica si el mismo código está en la serie 14.
 
 ### PNS-122 — La tarjeta del plan muestra nombres de registros que el usuario no puede leer
 
-- **Gravedad:** Baja · **Verificación:** lectura de código; test en el laboratorio · **Módulo:** pns_ai_mcp ·
-  **En 3.1.973:** también (`safe_plan_describe.py` idéntico).
+- **Gravedad:** Media · **Verificación:** lectura de código en 3.1.996; test en el laboratorio · **Módulo:**
+  pns_ai_mcp · **En 3.1.973:** también (`safe_plan_describe.py` idéntico).
 - **Ubicación:** `pns_ai_mcp/controllers/safe_plan_describe.py:82-91` (`_names_for`, con `sudo`), usado para los
-  destinos de un paso (`_step_targets`, `:195`) y los Many2one y x2many de los valores (`_describe_value`, `:112-154`);
-  la descripción vuelve también al modelo en el resultado de `safe_plan_request` (`controllers/safe_plan.py:502-506`).
-  Con la misma causa, la tarjeta de acuse tras crear o copiar (`pns_ai_mcp/utils/ack_record_card.py:52`).
-- **Comportamiento:** los nombres de los registros del plan se leen como superusuario, más allá del ACL y de las reglas
-  del usuario. Solo el nombre (en la tarjeta de acuse, también la dirección); la ejecución falla después con sus
-  permisos.
-- **Quién:** cualquier usuario del Chatboo cuyo modelo proponga un plan con ids que el usuario no puede leer.
+  destinos de un paso (`_step_targets`, `:190-199`, hasta 5 ids: `:187`) y los Many2one y x2many de los valores
+  (`_describe_value`, `:112-154`). La descripción se genera al proponer el plan, antes de confirmar
+  (`controllers/safe_plan.py:263`), y vuelve a quien llama en el resultado de `safe_plan_request` (`:501-507`). Con
+  la misma causa, la tarjeta de acuse tras crear o copiar (`pns_ai_mcp/utils/ack_record_card.py:52`).
+- **Comportamiento:**
+  - los nombres de los registros del plan se leen como superusuario, más allá del ACL, de las reglas y de las
+    compañías del usuario (en la tarjeta de acuse, también la dirección);
+  - antes de describir el plan, el servidor no comprueba el acceso a los registros: el validador solo cierra
+    `ir.ui.view` e `ir.model.fields` (`controllers/safe_plan_validate.py:92-105` y `:238-243`) y los grupos de
+    máximo privilegio (`utils/privilege_cusp.py:101-128`, llamado en `safe_plan_validate.py:244-248`), y el permiso
+    solo exige AI Writer para los pasos CRUD (`controllers/controller_helpers.py:56-80`, llamado en
+    `safe_plan.py:245-254`). Un `unlink` solo necesita `model` e `ids` (`safe_plan_validate.py:278-279`);
+  - así, un plan sobre un modelo y unos ids cualesquiera (de otra compañía o de un modelo que el usuario no puede
+    leer) devuelve sus nombres en la respuesta y en la tarjeta. La ejecución fallaría después con sus permisos, pero
+    el plan se puede cancelar sin ejecutarlo.
+- **Quién:** los usuarios con AI Writer, directamente por `/mcp` (`tools/call` de `safe_plan_request`) o a través del
+  modelo en el chat.
+- **Impacto:** permite enumerar nombres de registros que el usuario no puede leer, de cinco en cinco, cancelando
+  después cada plan. Solo el nombre (y la dirección en el acuse), no otros campos.
+- **Cómo comprobarlo:** como AI Writer sin acceso a un modelo (o a los registros de otra compañía), pedir por `/mcp`
+  un plan `unlink` sobre ese modelo con unos ids: la respuesta trae sus nombres. Después, cancelar el plan.
 - **Corrección sugerida:** leer los nombres con los permisos de quien ve la tarjeta y mostrar el id de lo que no puede
-  leer.
-- **En nuestra instalación:** corregido, en la tarjeta del plan y en la de acuse. La prueba con dos compañías solo la
-  hicimos en el laboratorio.
+  leer; y, mejor aún, rechazar al proponer un plan sobre registros que el usuario no puede leer.
+- **En nuestra instalación:** corregido, en la tarjeta del plan y en la de acuse: los nombres se leen con los permisos
+  del usuario y lo que no puede leer sale con su id. La prueba con dos compañías solo la hicimos en el laboratorio.
 
 ### PNS-123 — El SSE de `/mcp*` mete el código del agente de la URL en el JSON sin escapar
 
@@ -588,7 +625,7 @@ indica si el mismo código está en la serie 14.
   importación (`mcp_api_key_wizard.py:98-108`) no vacía el campo. Además, el formulario lo muestra en claro
   (`password="False"`, `views/mcp_api_key_wizard_views.xml:77-80`). Por lectura; en la réplica no lo comprobamos.
 - **Impacto:** la clave MCP, que abre el MCP y el Chatboo como ese usuario, queda en la base de datos y en sus copias
-  de seguridad. En la serie 14 ya se leía desde la caja A con un campo `Reference` (PNS-108).
+  de seguridad. Se lee también desde la caja A en 3.1.996, por la vía del campo `Reference` de PNS-108 (§3.5).
 - **Cómo comprobarlo:** generar una clave y consultar `generated_key` en `ai_api_key_wizard`.
 - **Corrección sugerida:** no guardar la clave en un campo almacenado: mostrarla sin guardarla, o vaciar el campo y
   borrar el registro al cerrar el asistente; lo mismo con `manual_key`.
@@ -725,8 +762,9 @@ nuestras correcciones no tocan. Por eso:
   laboratorio.
 - **PNS-116 en la interfaz:** no se ve con Gemini (su catálogo no trae título); probado en el laboratorio.
 - **PNS-83 y PNS-84, la parte del PIN:** no aplicable: en 3.1.996 nada canjea el PIN (PNS-128).
-- **PNS-121, la marca a un id que no existe:** en la réplica el proveedor no respondió; cubierto por test en el
-  laboratorio. La marca a un registro que el usuario no puede leer sí se probó en la réplica.
+- **PNS-121, la marca a un id que no existe:** en la réplica el turno se cortó porque el servidor de la réplica se
+  recargó por `limit_time_real` (120 s por defecto; ver §6.1, 16); cubierto por test en el laboratorio. La marca a un
+  registro que el usuario no puede leer sí se probó en la réplica.
 - **PNS-104 y PNS-105:** «no aplica» por lectura del core de Odoo 17, sin una prueba específica.
 - **PNS-131:** el mensaje lo vimos en la réplica; el camino que lo produce, por lectura del código.
 - **PNS-112:** comprobado que el código es el mismo; sin probar con el core de Odoo 17.
@@ -780,7 +818,7 @@ seguridad.
     un reintento sin streaming que no existe.
 11. **Elegir proveedor no quita el failover.** El turno pone el elegido primero y el resto de la cadena detrás
     (`pns_ai_mcp/utils/agent_engine.py:1060-1065`): si el elegido falla, se gasta la cuota del otro sin que el usuario
-    lo sepa. Por lectura; no lo hemos visto ocurrir.
+    lo sepa. Lo vimos en la réplica: con el proveedor elegido, un 429 y un 503 pasaron al otro de la cadena.
 12. **El enrutado por palabras clave no tiene en cuenta la negación.** «No abras el lienzo ni crees ninguna página»
     activa `page_tab`: el índice busca palabras completas (`pns_ai_mcp/utils/domain_index.py:147`) y «lienzo» y
     «página» son disparadores. Una sesión con una página abierta mantiene `page_tab` en todos sus turnos. Misma
@@ -793,7 +831,13 @@ seguridad.
 15. **Fallo de serialización capturado en `ai_log`.** Con peticiones MCP simultáneas, el volcado previo al registro
     (`pns_ai_mcp/models/ai_log.py:726`) dio un fallo de serialización, que se registra como WARNING con traza (`:730`);
     la petición respondió bien y la fila se creó.
-16. **Otros detalles:**
+16. **Turnos largos y `limit_time_real`.** El stream del Chatboo espera hasta 600 s
+    (`pns_ai_chatboo/controllers/chatboo.py:921`), y el `limit_time_real` por defecto de Odoo es de 120 s
+    (`odoo/tools/config.py:355-357`). Con hilos (`workers = 0`), una petición que pasa el límite hace que el servidor
+    entero se recargue y corta a todos los usuarios (`odoo/service/server.py:494-498` y `:683-697`); en la réplica
+    ocurrió 5 veces. Con workers, se mata el worker de esa petición (`:958-967`). **Sugerimos** documentar en la
+    instalación un `limit_time_real` de 600 s o más, o que cada petición del chat quede por debajo del límite.
+17. **Otros detalles:**
     - `/delete-skill` con un guion bajo en el nombre no casa con el patrón del cliente y va al motor como un mensaje,
       sin aviso al usuario;
     - cada carga de las librerías del Chatboo pide sus `.map` (`chart.umd.js.map` y `jspdf.umd.min.js.map`), que no
@@ -806,35 +850,35 @@ seguridad.
 
 **Revisión del código de la serie 17:**
 
-17. **`'list'` en una acción.** `pns_ai_mcp/models/res_config_settings.py:159` devuelve `'list'` con
+18. **`'list'` en una acción.** `pns_ai_mcp/models/res_config_settings.py:159` devuelve `'list'` con
     `ODOO_VERSION >= 17`, frente al umbral 18 de `pns_base/utils/version_gates.py:16`. Sin efecto: la acción abre
     igual.
-18. **`@web/core/user` sin uso** (`pns_ai_mcp/static/src/js/pns_web_paths.js:44-62`), con un comentario que no
+19. **`@web/core/user` sin uso** (`pns_ai_mcp/static/src/js/pns_web_paths.js:44-62`), con un comentario que no
     corresponde a Odoo 17.0. Sin efecto conocido.
-19. **`mcp_context_list.css` repetido** en los assets de `pns_ai_mcp/__manifest__.py`.
-20. **El convertidor de `attrs` trabaja sobre el texto del arch** (`_auto_convert_attrs`,
+20. **`mcp_context_list.css` repetido** en los assets de `pns_ai_mcp/__manifest__.py`.
+21. **El convertidor de `attrs` trabaja sobre el texto del arch** (`_auto_convert_attrs`,
     `pns_base/models/ir_ui_view_patch.py:409-413`), no sobre sus atributos XML: reescribe `attrs="{…}"` también dentro
     de un texto, no reconoce `attrs=" {…}"` y deja un atributo repetido si ya hay uno fijo con la misma clave. Hoy no
     afecta a ninguna vista de los módulos; lo alcanzaría una vista futura o un administrador que escribe vistas.
-21. **`name_get()` directo** en `where_it_is` (`pns_ai_mcp/utils/record_label.py:35`): funciona, pero da un
+22. **`name_get()` directo** en `where_it_is` (`pns_ai_mcp/utils/record_label.py:35`): funciona, pero da un
     `DeprecationWarning` en el log.
-22. **Suscripciones del bus que no se quitan** en `pns_ai_chatboo/static/src/js/chatboo_app.js:469-474` (Odoo 17 no
+23. **Suscripciones del bus que no se quitan** en `pns_ai_chatboo/static/src/js/chatboo_app.js:469-474` (Odoo 17 no
     tiene `unsubscribe`). Sin efecto: el componente se monta una sola vez.
-23. **Enlaces de los chips sin filtro de esquema** (`t-att-href`, `pns_ai_chatboo/static/src/xml/chatboo_app.xml:126`,
+24. **Enlaces de los chips sin filtro de esquema** (`t-att-href`, `pns_ai_chatboo/static/src/xml/chatboo_app.xml:126`,
     `:174` y `:186`). Hoy solo les llegan URL del servidor.
-24. **`localStorage` sin separar por usuario:** el proveedor elegido, los no leídos, la voz y el diseño de los paneles
+25. **`localStorage` sin separar por usuario:** el proveedor elegido, los no leídos, la voz y el diseño de los paneles
     pasan al siguiente usuario del mismo navegador. Sin datos de negocio.
-25. **`esc` de reserva sin comillas** (`pns_ai_chatboo/static/src/js/chatboo_app.js:2338-2341`): solo actúa si falta
+26. **`esc` de reserva sin comillas** (`pns_ai_chatboo/static/src/js/chatboo_app.js:2338-2341`): solo actúa si falta
     `ChatbooContextStats`, cuyo `esc` sí escapa las comillas.
-26. **Búsquedas por `id` o atributo que el HTML del modelo puede imitar:** las estadísticas del contexto
+27. **Búsquedas por `id` o atributo que el HTML del modelo puede imitar:** las estadísticas del contexto
     (`pns_ctx_stats`) y el `data-msg-index` del lienzo (el botón puede pedir el lienzo con otra pregunta de la sesión
     propia). Misma causa que PNS-119.
-27. **Autorizaciones [seguridad, aceptado]:** la descripción del plan se escribe una vez, con los permisos de su dueño:
+28. **Autorizaciones [seguridad, aceptado]:** la descripción del plan se escribe una vez, con los permisos de su dueño:
     el AI Administrator que la ve en Autorizaciones puede leer nombres que él no podría leer. Y si confirma desde
     Autorizaciones, la tarjeta de acuse muestra lo que puede leer él, no el dueño.
-28. **La caja A con uid 1 [seguridad, aceptado]:** si quien llama ya corre como superusuario, la caja A corre en `su` y
+29. **La caja A con uid 1 [seguridad, aceptado]:** si quien llama ya corre como superusuario, la caja A corre en `su` y
     no aplica ninguna protección. Solo llega a ella el código que ya corre como uid 1. Igual en la serie 14.
-29. **Otros detalles del servidor:**
+30. **Otros detalles del servidor:**
     - la inyección de las pantallas de revisión no pasa por `_postprocess_access_rights`: hoy sin efecto, porque no
       tienen grupos;
     - la vista previa de una importación no vacía los `postcommit` pendientes (como mucho, un aviso del bus);

@@ -77,8 +77,8 @@ Filas: 111 en el §2, 101 en el §3 y 18 en el §4 (230 en total). PNS con núme
 | **Total** | **114** | 11 | 35 | 33 | 35 | 0 | 0 |
 
 **PNS-115 a PNS-132 (propios de la 17):** todos AB en el código del fabricante: 9 con parche de Seges,
-1 aceptado sin parche (PNS-120) y 8 sin parche (resto R del staging). Gravedad: 3 Media (PNS-119, PNS-121
-y PNS-127) y 15 Baja.
+1 aceptado sin parche (PNS-120) y 8 sin parche (resto R del staging). Gravedad: 4 Media (PNS-119, PNS-121,
+PNS-122 y PNS-127) y 14 Baja.
 
 **Todas las filas, por sección del informe y gravedad:**
 
@@ -90,10 +90,10 @@ y PNS-127) y 15 Baja.
 | §3A (abierto) | 13 | 0 | 1 | 2 | 6 | 0 | 4 |
 | §3R (reabierto) | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
 | §3NA (no aplica en la 17) | 7 | 0 | 2 | 1 | 3 | 0 | 1 |
-| §4 (nuevo de la 17, con ficha) | 18 | 0 | 0 | 3 | 15 | 0 | 0 |
+| §4 (nuevo de la 17, con ficha) | 18 | 0 | 0 | 4 | 14 | 0 | 0 |
 | §5 (observación) | 28 | 0 | 0 | 0 | 4 | 8 | 16 |
 | — (fuera del informe) | 37 | 0 | 0 | 0 | 0 | 2 | 35 |
-| **Total** | **230** | 12 | 38 | 40 | 58 | 11 | 71 |
+| **Total** | **230** | 12 | 38 | 41 | 57 | 11 | 71 |
 
 ## 2. Comunicados en la 1.ª entrega (PNS-01 a PNS-96, observaciones 1 a 13 y sin número)
 
@@ -335,7 +335,7 @@ también está en la 14); NA, el código es propio de la 17; «?», sin comproba
 | PNS-119 | M | El HTML impide pintar la tarjeta (F1-9) | SC | AB | p50 | lab; S-26 bloq. | §4 | f1 767; reg 115 |
 | PNS-120 | B | El HTML del asistente imita los mandos (F1-10) | SC | AB | — | S-23 a) obs. | §4 | f1 794; rest 19 |
 | PNS-121 | M | Filas marcadas: sujeto del modelo (F1-11) | SC | AB | p48 | lab+S-22, S-23 b) | §4 | f1 808; reg 113 |
-| PNS-122 | B | Nombres ilegibles en la tarjeta (F1-12) | SC | AB | p49, p51 | lab; S-24/25 NA | §4 | f1 835; reg 114 |
+| PNS-122 | M | Nombres ilegibles en la tarjeta (F1-12) | SC | AB | p49, p51 | lab; S-24/25 NA | §4 | f1 835; reg 114 |
 | PNS-123 | B | Mensaje del agente sin escapar en el SSE | SC | AB | p43 | lab+S-20 | §4 | f1 1083; reg 108 |
 | PNS-124 | B | `session_file` deja pasar siempre al creador | SC | AB | p44 | lab+S-21 | §4 | f1 1087; reg 109 |
 | PNS-125 | B | `str(e)` en las rutas del Chatboo | SC | AB | p46 (parcial) | lab+S-28 | §4 | f1 1093; reg 111 |
@@ -493,6 +493,10 @@ Decididas al revisar el borrador (11/12/2026):
     punto 5).
 18. **PNS-119:** Media se mantiene (Sergio) por la vía del `id`: la tarjeta real no se crea si el mensaje trae su
     `id`, aunque el código descarta la superposición (§4, nota de PNS-119).
+19. **PNS-122:** sube a Media (Sergio). Un AI Writer puede pedir por `/mcp` un plan sobre un modelo y unos ids
+    cualesquiera y recibir sus nombres antes de confirmar: el validador no comprueba el acceso
+    (`safe_plan_validate.py:92-105`, `:238-248`; `controller_helpers.py:56-80`) y la descripción se genera al
+    proponer (`safe_plan.py:263`) y se devuelve en el resultado (`:501-507`). Cancelando, enumera nombres.
 
 ## 8. Comprobaciones en R17 y cambios respecto a la 3973
 
