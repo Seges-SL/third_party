@@ -1,6 +1,22 @@
 #!/usr/bin/env bash
-# t10_paginas.sh (instancia): páginas del lienzo por HTTP, sin Gemini. PARTE=s36 (contacto hostil) o
-# PARTE=s34 (páginas compartidas). Sin CONFIRMAR, siempre modo de prueba (solo lectura, sin HTTP).
+# t10_paginas.sh (instancia): páginas del lienzo por HTTP, sin Gemini. PARTE=s36 (contacto hostil),
+# PARTE=s34 (páginas compartidas) o PARTE=s35 (CSP del lienzo). Sin CONFIRMAR, siempre modo de prueba
+# (solo lectura, sin HTTP).
+#
+# PARTE=s35 (parche 27, F1). La parte HTTP de S-35, sobre páginas que ya existen (decisión de Sergio,
+#   11/12/2026: 0 peticiones; el recurso externo se inyecta desde la consola en Chrome). Variables:
+#   SESIONES (9,28,33: lienzos de U), PAGINA (1: la compartida de B3, lectora NOAI) y FOTOS (28: la
+#   sesión que debe conservar al menos una data:image).
+#   sin CONFIRMAR: SELECT en solo lectura (sesiones de U con diseño, la página, su dueño y su lector,
+#     data:image y referencias http(s):// de cada diseño, write_date = create_date) y el plan.
+#   CONFIRMAR=1 PASO=csp: U, GET de /chatboo/canvas/<s> y /chatboo/canvas/<s>/download de cada sesión
+#     y de /chatboo/page/<PAGINA> y su descarga; NOAI, GET de /chatboo/page/<PAGINA> y su descarga.
+#     En cada respuesta: 200; en /canvas y /page, la cabecera Content-Security-Policy (y que es la
+#     _PAGE_CSP del controlador) y el srcdoc empieza por _CSP_PREFIX de chatboo_canvas.py; en las
+#     descargas, el cuerpo empieza por ese prefijo y hay Content-Disposition; la meta lleva
+#     default-src 'none', img-src data: y connect-src 'none'; FOTOS conserva su data:image. Los dos
+#     valores se leen del código montado (addons/pns/<pns_actual>). No escribe en la BD (salvo el
+#     registro de inicio de sesión): log de los GET y los mismos SELECT antes y después.
 #
 # PARTE=s34 (parche 28, D1). Dos copias A y B del lienzo de la sesión S34_SESION (28, de S-33),
 #   compartidas por U con NOAI; la página 1 de B3 solo se lee (no cambia):
@@ -46,6 +62,10 @@ AIA=seges_stg_aia
 S34_SESION=${S34_SESION:-28}
 A=${A:-}
 B=${B:-}
+# S-35
+SESIONES=${SESIONES:-9,28,33}
+PAGINA=${PAGINA:-1}
+FOTOS=${FOTOS:-28}
 
 numero() { printf '%s' "$1" | grep -Eqx '[1-9][0-9]*'; }
 # la sesión de U: id | de U | canvas_rev | canvas_open | sin crudo | en DATA | en la tabla
@@ -166,9 +186,16 @@ partida() {
   echo "== 1. Comprobaciones previas"
   huellas
   desde_tandas
-  chk "PARTE conocida (s36 o s34)" "$(case $PARTE in s36|s34) echo si ;; *) echo no ;; esac)" si
+  chk "PARTE conocida (s36, s34 o s35)" \
+    "$(case $PARTE in s36|s34|s35) echo si ;; *) echo no ;; esac)" si
   corte "parámetros"
-  if [ "$PARTE" = s36 ]; then
+  if [ "$PARTE" = s35 ]; then
+    chk "PASO conocido (vacío o csp)" "$(case $PASO in ''|csp) echo si ;; *) echo no ;; esac)" si
+    chk "SESIONES: ids separados por comas" \
+      "$(printf '%s' "$SESIONES" | grep -Eqx '[1-9][0-9]*(,[1-9][0-9]*)*' && echo si || echo no)" si
+    chk "PAGINA y FOTOS numéricas" "$(es_num "$PAGINA")/$(es_num "$FOTOS")" si/si
+    chk "FOTOS está en SESIONES" "$(contiene "$SESIONES" "$FOTOS")" si
+  elif [ "$PARTE" = s36 ]; then
     chk "PASO conocido (vacío, crear, ver o borrar)" \
       "$(case $PASO in ''|crear|ver|borrar) echo si ;; *) echo no ;; esac)" si
     corte "parámetros"
@@ -665,6 +692,239 @@ paso_borrar() {
   res S-36.borrar "$(veredicto "$F0")" "U por HTTP: unlink no permitido; res.partner $ID archivado (lo borra t9)"
 }
 
+# ---------------------------------------------------------------- S-35 (CSP del lienzo)
+plan_s35() {
+  local s
+  echo "== Plan de S-35 (PARTE=s35 PASO=csp, con CONFIRMAR=1; GET por HTTP, no escribe en la BD)"
+  echo "   Como U:"
+  for s in ${SESIONES//,/ }; do
+    echo "     GET /chatboo/canvas/$s y /chatboo/canvas/$s/download"
+  done
+  echo "     GET /chatboo/page/$PAGINA y /chatboo/page/$PAGINA/download"
+  echo "   Como NOAI: GET /chatboo/page/$PAGINA y /chatboo/page/$PAGINA/download"
+  echo "   En cada una: 200; /canvas y /page con la cabecera CSP (la _PAGE_CSP del controlador) y el"
+  echo "   srcdoc empezando por _CSP_PREFIX (chatboo_canvas.py); las descargas, con el cuerpo empezando"
+  echo "   por el prefijo y Content-Disposition; la meta con default-src 'none', img-src data: y"
+  echo "   connect-src 'none'; la sesión $FOTOS, con su data:image. Después: el log de los GET (ERROR,"
+  echo "   Traceback, 429) y los SELECT de partida otra vez (marcas y write_date de la página $PAGINA)."
+  echo "   En Chrome (Sergio): el «Refused» de la consola, (blocked:csp) en Red, las fotos y las"
+  echo "   descargas sin conexión."
+}
+
+# código montado (el árbol que carga el servidor): el prefijo y la cabecera, leídos del código
+S35_CANVAS_PY() { printf '%s' "$STG_DIR/addons/pns/$(pns_actual)/pns_ai_chatboo/models/chatboo_canvas.py"; }
+S35_CTRL_PY() { printf '%s' "$STG_DIR/addons/pns/$(pns_actual)/pns_ai_chatboo/controllers/chatboo.py"; }
+
+# diseño de una sesión: 1 id | 2 de U | 3 con diseño | 4 data:image | 5 referencias http(s)://
+sesion_s35() {
+  q <<SQL
+SELECT s.id, s.create_uid = (SELECT id FROM res_users WHERE login = '$U'),
+  coalesce(s.canvas_design, '') <> '',
+  (SELECT count(*) FROM regexp_matches(coalesce(s.canvas_design, ''), 'src=["'']data:image', 'g')),
+  (SELECT count(*) FROM regexp_matches(coalesce(s.canvas_design, ''), '(src|href)=["'']https?://', 'g'))
+FROM chatboo_session s WHERE s.id = $1
+SQL
+}
+# la página: 1 id | 2 de U | 3 lectores | 4 con diseño | 5 data:image | 6 http(s):// | 7 md5(write_date)
+#   (solo se compara) | 8 write_date = create_date
+pagina_s35() {
+  q <<SQL
+SELECT p.id, p.owner_id = (SELECT id FROM res_users WHERE login = '$U'),
+  coalesce((SELECT string_agg(user_id::text, ',' ORDER BY user_id)
+            FROM chatboo_canvas_page_user_rel WHERE page_id = p.id), '-'),
+  coalesce(p.design, '') <> '',
+  (SELECT count(*) FROM regexp_matches(coalesce(p.design, ''), 'src=["'']data:image', 'g')),
+  (SELECT count(*) FROM regexp_matches(coalesce(p.design, ''), '(src|href)=["'']https?://', 'g')),
+  md5(p.write_date::text), p.write_date = p.create_date
+FROM chatboo_canvas_page p WHERE p.id = $PAGINA
+SQL
+}
+# marcas y la página: «M|S|A|md5(write_date)|write_date = create_date»
+estado_s35() {
+  q <<SQL
+SELECT (SELECT max(id) FROM ai_log), (SELECT max(id) FROM chatboo_session),
+  (SELECT max(id) FROM chatboo_async_request),
+  (SELECT md5(write_date::text) FROM chatboo_canvas_page WHERE id = $PAGINA),
+  (SELECT write_date = create_date FROM chatboo_canvas_page WHERE id = $PAGINA)
+SQL
+}
+
+partida_s35() {
+  local s r u
+  for u in "$U" "$NOAI"; do
+    chk "$u activo" "$(q <<< "SELECT count(*) FROM res_users WHERE active AND login = '$u'")" 1
+  done
+  NOAI_ID=$(uid_de "$NOAI")
+  chk "código montado legible (chatboo_canvas.py y controllers/chatboo.py)" \
+    "$(si test -r "$(S35_CANVAS_PY)")/$(si test -r "$(S35_CTRL_PY)")" si/si
+  chk "prefijo y cabecera leídos del código" "$(analizar_csp codigo /dev/null /dev/null)" si
+  for s in ${SESIONES//,/ }; do
+    r=$(sesion_s35 "$s")
+    chk "sesión $s: existe / de U / con diseño" \
+      "$(campo "$r" 1)|$(campo "$r" 2)|$(campo "$r" 3)" "$s|t|t"
+    info "sesión $s: data:image $(campo "$r" 4), referencias http(s):// $(campo "$r" 5)"
+    [ "$s" != "$FOTOS" ] || chk "sesión $s: al menos una data:image" \
+      "$( [ "$(campo "$r" 4)" -ge 1 ] 2>/dev/null && echo si || echo no)" si
+  done
+  r=$(pagina_s35)
+  chk "página $PAGINA: existe / de U / lectores (NOAI) / con diseño" \
+    "$(campo "$r" 1)|$(campo "$r" 2)|$(campo "$r" 3)|$(campo "$r" 4)" "$PAGINA|t|$NOAI_ID|t"
+  info "página $PAGINA: data:image $(campo "$r" 5), referencias http(s):// $(campo "$r" 6)"
+  chk "página $PAGINA: write_date = create_date" "$(campo "$r" 8)" t
+}
+
+# analizar_csp <tipo> <cuerpo> <cabeceras>: tipo codigo (solo lee el código: «si» o «no»), pagina
+# (el srcdoc de iframe#pns-frame) o descarga (el cuerpo). Una línea, sin valores:
+#   1 cabecera CSP presente | 2 es la _PAGE_CSP | 3 empieza por _CSP_PREFIX | 4 default-src 'none'
+#   | 5 img-src con data: | 6 connect-src 'none' | 7 data:image | 8 http(s):// | 9 Content-Disposition
+analizar_csp() {
+  python3 -I - "$1" "$2" "$3" "$(S35_CANVAS_PY)" "$(S35_CTRL_PY)" <<'PY' 2>/dev/null || echo error
+import ast
+import re
+import sys
+from html.parser import HTMLParser
+
+tipo, cuerpo, cabeceras, canvas_py, ctrl_py = sys.argv[1:6]
+
+
+def constantes(ruta):
+    """Asignaciones de texto del módulo y de sus clases (literales, + y nombres ya vistos)."""
+    with open(ruta, encoding="utf-8") as f:
+        arbol = ast.parse(f.read())
+    valores = {}
+
+    def valor(n):
+        if isinstance(n, ast.Constant) and isinstance(n.value, str):
+            return n.value
+        if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Add):
+            return valor(n.left) + valor(n.right)
+        if isinstance(n, ast.Name):
+            return valores[n.id]
+        raise ValueError
+
+    cuerpos = [arbol.body] + [n.body for n in arbol.body if isinstance(n, ast.ClassDef)]
+    for cuerpo_ in cuerpos:
+        for n in cuerpo_:
+            if (isinstance(n, ast.Assign) and len(n.targets) == 1
+                    and isinstance(n.targets[0], ast.Name)):
+                try:
+                    valores[n.targets[0].id] = valor(n.value)
+                except (ValueError, KeyError):
+                    pass
+    return valores
+
+
+PREFIJO = constantes(canvas_py).get("_CSP_PREFIX") or ""
+CABECERA = constantes(ctrl_py).get("_PAGE_CSP") or ""
+if tipo == "codigo":
+    print("si" if PREFIJO.startswith("<!DOCTYPE html>") and "Content-Security-Policy" in PREFIJO
+          and CABECERA else "no")
+    sys.exit(0)
+
+
+class Html(HTMLParser):
+    """El srcdoc de iframe#pns-frame (desescapado) y la primera meta de CSP."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.srcdoc, self.csp = None, None
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "iframe" and a.get("id") == "pns-frame":
+            self.srcdoc = a.get("srcdoc") or ""
+        elif (tag == "meta" and self.csp is None
+              and (a.get("http-equiv") or "").lower() == "content-security-policy"):
+            self.csp = a.get("content") or ""
+
+
+with open(cuerpo, encoding="utf-8", errors="replace") as f:
+    texto = f.read()
+cab = {}
+with open(cabeceras, encoding="latin-1") as f:
+    for linea in f.read().splitlines():
+        if linea.upper().startswith("HTTP/"):
+            cab = {}
+        elif ":" in linea:
+            k, v = linea.split(":", 1)
+            cab[k.strip().lower()] = v.strip()
+if tipo == "pagina":
+    exterior = Html()
+    exterior.feed(texto)
+    texto = exterior.srcdoc or ""
+meta = Html()
+meta.feed(texto)
+directivas = [" ".join(d.split()) for d in (meta.csp or "").split(";")]
+print("|".join(str(x).lower() for x in (
+    "content-security-policy" in cab,
+    bool(CABECERA) and cab.get("content-security-policy") == CABECERA,
+    bool(PREFIJO) and bool(texto) and texto.startswith(PREFIJO),
+    "default-src 'none'" in directivas,
+    any(d.split()[:1] == ["img-src"] and "data:" in d.split() for d in directivas),
+    "connect-src 'none'" in directivas,
+    len(re.findall(r"src=[\"']data:image", texto)),
+    len(re.findall(r"(?:src|href)=[\"']https?://", texto)),
+    "content-disposition" in cab,
+)))
+PY
+}
+
+# get_s35 <tarro> <quién> <ruta> <pagina|descarga> <sesión o «-»>: GET y sus comprobaciones
+get_s35() {
+  local c r n=$((S35_N += 1)) b h
+  b="$S35_DIR/cuerpo.$n"; h="$S35_DIR/cab.$n"
+  c=$(curl -sS -o "$b" -D "$h" -w '%{http_code}' -b "$1" --max-time 60 "$STG_URL$3" \
+    2>/dev/null || true)
+  chk "$2 GET $3: HTTP" "${c:-000}" 200
+  r=$(analizar_csp "$4" "$b" "$h")
+  rm -f -- "$b" "$h"
+  if [ "$4" = pagina ]; then
+    chk "$2 GET $3: cabecera CSP / la del controlador / srcdoc con el prefijo" \
+      "$(campo "$r" 1)|$(campo "$r" 2)|$(campo "$r" 3)" "true|true|true"
+  else
+    chk "$2 GET $3: cuerpo con el prefijo / Content-Disposition" \
+      "$(campo "$r" 3)|$(campo "$r" 9)" "true|true"
+  fi
+  chk "$2 GET $3: meta con default-src 'none' / img-src data: / connect-src 'none'" \
+    "$(campo "$r" 4)|$(campo "$r" 5)|$(campo "$r" 6)" "true|true|true"
+  info "$2 GET $3: data:image $(campo "$r" 7), referencias http(s):// $(campo "$r" 8)"
+  [ "$5" != "$FOTOS" ] || chk "$2 GET $3: la sesión $FOTOS conserva su data:image" \
+    "$( [ "$(campo "$r" 7)" -ge 1 ] 2>/dev/null && echo si || echo no)" si
+}
+
+paso_csp() {
+  local F0=$F e0 e1 p s
+  echo "== 4. GET de las páginas (no escribe en la BD)"
+  S35_DIR=$(mktemp -d "$TMP/s35.t10.XXXXXX")
+  S35_N=0
+  e0=$(estado_s35)
+  p=$(log_pos)
+  for s in ${SESIONES//,/ }; do
+    get_s35 "$JU" U "/chatboo/canvas/$s" pagina "$s"
+    get_s35 "$JU" U "/chatboo/canvas/$s/download" descarga "$s"
+  done
+  get_s35 "$JU" U "/chatboo/page/$PAGINA" pagina -
+  get_s35 "$JU" U "/chatboo/page/$PAGINA/download" descarga -
+  JN=$(mktemp "$TMP/tarro.t10.noai.XXXXXX")
+  s=$(entrar "$NOAI" "$JN")
+  chk "sesión de $NOAI" "$( [ "$s" != no ] && echo si || echo no)" si
+  if [ "$s" != no ]; then
+    get_s35 "$JN" NOAI "/chatboo/page/$PAGINA" pagina -
+    get_s35 "$JN" NOAI "/chatboo/page/$PAGINA/download" descarga -
+  fi
+  echo "== 5. Log de los GET y estado después (SQL en solo lectura)"
+  cuenta_log "$(tail -c +"$(( p + 1 ))" "$LOGF" 2>/dev/null || true)" "log de los GET"
+  e1=$(estado_s35)
+  chk "ai_log / chatboo_session / chatboo_async_request sin cambios" \
+    "$( [ "$(printf '%s' "$e0" | cut -d'|' -f1-3)" = "$(printf '%s' "$e1" | cut -d'|' -f1-3)" ] \
+      && echo igual || echo distinto)" igual
+  chk "página $PAGINA: write_date igual / = create_date" \
+    "$( [ "$(campo "$e0" 4)" = "$(campo "$e1" 4)" ] && echo igual || echo distinto)|$(campo "$e1" 5)" \
+    "igual|t"
+  info "marcas: M $(campo "$e1" 1), S $(campo "$e1" 2), A $(campo "$e1" 3)"
+  res S-35.csp "$(veredicto "$F0")" "GET como U (sesiones $SESIONES y página $PAGINA) y NOAI (página $PAGINA): 200, cabecera CSP del controlador, srcdoc y descargas con el prefijo de chatboo_canvas.py, meta con default-src 'none', img-src data: y connect-src 'none'; la $FOTOS con su data:image; log sin ERROR; BD sin cambios. Recurso externo y descargas sin conexión: Chrome (Sergio)"
+}
+
 # llamada_u <modelo> <método> <args> <tipo> <rótulo>: call_kw como U; la línea en RL
 llamada_u() {
   RL=$(llamar "$JU" "$1" "$2" "$3" '{}' "$4")
@@ -675,12 +935,14 @@ main() {
   local r
   cab "t10 PARTE=$PARTE PASO=${PASO:--} $(modo)"
   trap 'rm -f -- "$TMP"/tarro.t10.* "$TMP"/pagina.t10.* "$TMP"/csrf.t10.* "$TMP"/resp.t10.* \
-    2>/dev/null || true' EXIT
+    2>/dev/null || true; [ -z "${S35_DIR:-}" ] || rm -rf -- "$S35_DIR" 2>/dev/null || true' EXIT
   partida
   if ! confirmar; then
     "plan_$PARTE"
     if [ "$PARTE" = s36 ]; then
       fin "Modo de prueba. Cada paso: CONFIRMAR=1 PARTE=s36 PASO=crear | ver SESION=<id> | borrar ID=<id>."
+    elif [ "$PARTE" = s35 ]; then
+      fin "Modo de prueba. El paso: CONFIRMAR=1 PARTE=s35 PASO=csp (SESIONES=$SESIONES PAGINA=$PAGINA FOTOS=$FOTOS)."
     else
       fin "Modo de prueba. Cada paso: CONFIRMAR=1 PARTE=s34 PASO=compartir | ver A= B= | aia A= B= | limpiar B= [A=]."
     fi
@@ -706,6 +968,7 @@ main() {
     s34/ver) paso_ver_s34 ;;
     s34/aia) paso_aia ;;
     s34/limpiar) paso_limpiar ;;
+    s35/csp) paso_csp ;;
   esac
   fin "Pasa las líneas #RES al documento (te_traer.sh)."
 }
