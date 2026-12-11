@@ -2004,6 +2004,14 @@ Sin S-26.
       compañía. Propuesta: poner esos tres parámetros a un valor que no resuelva (escribe en la BD).
     - **Día 4:** Flash: S-23 b) y c), S-11 y S-06 con efecto real; S-13 turno 4 (Lite o Flash); Lite: S-07; S-31 (un
       turno con imagen); manuales: S-19 y S-20.
+  - **Decisión de Sergio (11/12/2026): endpoints de IAP neutralizados en la réplica** (resuelve el pendiente
+    «Entorno de la réplica» de arriba, ampliado de 3 a 9 parámetros: los de los módulos instalados que deciden un
+    endpoint de IAP o de odoo.com; lista con fichero:línea en la cabecera de `t11_iap.sh`). `t11_iap.sh` (commit
+    `df7dcef`), `CONFIRMAR=1` a las 12:06:35 UTC (`t11-confirmar-20261211-130635.txt`, traída con `te_traer.sh`):
+    los 9 a `http://iap-neutralizado.invalid` por SQL en una transacción con `nextval('base_cache_signaling_default')`
+    (lo que hace `Registry.signal_changes()`; el servidor leyó la señal); `iap_account` igual (2, `+disabled`), el
+    resto de `ir_config_parameter` igual (64 filas) y, en el log del tramo, 0 ERROR y 0 `iap jsonrpc`.
+    `#CAB|IAP neutralizado|t11: 9 de 9 escritos a http://iap-neutralizado.invalid; OK`
 
 ## Anexo A. Ensayo local (30/11/2026, paso F3.2b)
 
