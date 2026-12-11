@@ -332,7 +332,7 @@ también está en la 14); NA, el código es propio de la 17; «?», sin comproba
 | PNS-116 | B | `name_get` sin efecto en la 17 (F1-2) | NA | AB | p40 | lab; S-09 NA | §4 | f1 689; reg 106 |
 | PNS-117 | B | Cabecera CORS repetida en `/mcp*` (F1-6) | NA | AB | p42 | lab+S-19 | §4 | f1 717; reg 107 |
 | PNS-118 | B | Recarga fuera de Autorizaciones (F1-8) | NA | AB | p47 | lab; S-07 hueco | §4 | f1 747; reg 112 |
-| PNS-119 | M | El HTML del asistente tapa la tarjeta (F1-9) | SC | AB | p50 | lab; S-26 bloq. | §4 | f1 767; reg 115 |
+| PNS-119 | M | El HTML impide pintar la tarjeta (F1-9) | SC | AB | p50 | lab; S-26 bloq. | §4 | f1 767; reg 115 |
 | PNS-120 | B | El HTML del asistente imita los mandos (F1-10) | SC | AB | — | S-23 a) obs. | §4 | f1 794; rest 19 |
 | PNS-121 | M | Filas marcadas: sujeto del modelo (F1-11) | SC | AB | p48 | lab+S-22, S-23 b) | §4 | f1 808; reg 113 |
 | PNS-122 | B | Nombres ilegibles en la tarjeta (F1-12) | SC | AB | p49, p51 | lab; S-24/25 NA | §4 | f1 835; reg 114 |
@@ -355,9 +355,12 @@ Notas por fila (lo que irá a la ficha; las ubicaciones, en la fuente):
 - **PNS-116 a PNS-122 (F1-2, F1-6, F1-8 a F1-12):** antecedentes buscados en la fase 1 (f1, sección 5), sin el mismo
   síntoma. PNS-122 incluye `ack_record_card` (parche 51, decisión 236 de f2), de la misma causa. PNS-120 queda
   aceptado sin parche (rest 19-46); su efecto se vio en S-23 a): el título de la tarjeta lo escribe el modelo.
-- **PNS-119 (F1-9):** Media (decisión del 11/12/2026, punto 5). La superposición no se pudo probar en el staging (P-09
-  y S-26, bloqueadas); la ocultación está probada en el laboratorio (T2b).
-- **PNS-121 (F1-11), gravedad propuesta: Media, definitiva. A revisar por Sergio.**
+- **PNS-119 (F1-9):** Media (§7, puntos 5 y 18). Sin superposición: los mensajes se pintan en el panel del chat
+  (`position:fixed`, `z-index:1039`; `chatboo_overlay.js:170-179`) y la tarjeta real va en `<body>` con
+  `z-index:20000` (`chatboo_app.js:1982`, `:2131`). La tarjeta real no se crea si el mensaje trae su `id`
+  (`_showVerificationUI`, `chatboo_app.js:1969-1975`), en vivo y al restaurar las pendientes; la imitación queda
+  dentro del chat (PNS-120). Probado en el laboratorio (T2b); en el staging, P-09 y S-26 bloqueadas.
+- **PNS-121 (F1-11): Media, confirmada por Sergio (§7, punto 17).**
   - A favor de Media (f1 808-834): el modelo elige el registro sobre el que actúa la orden del usuario, y el servidor
     lo acepta sin comprobar que existe, que se puede leer ni que es el de la fila visible (`clean_marks`). S-23 a)
     lo confirmó de punta a punta: con el `href` cambiado, el modelo propuso el plan sobre el registro de la marca sin
@@ -486,6 +489,10 @@ Decididas al revisar el borrador (11/12/2026):
     sentido al actualizar desde la 14).
 15. **El informe de la 17 irá junto con el de la 14 o después, y remite a él para el detalle de PNS-01 a PNS-114.**
 16. PNS-127, PNS-128, PNS-130, PNS-131 y PNS-132 llevan la nota «también en 3.1.973» (§4).
+17. **PNS-121:** Media, confirmada por Sergio al cerrar los «por confirmar» del borrador del informe (cierra el
+    punto 5).
+18. **PNS-119:** Media se mantiene (Sergio) por la vía del `id`: la tarjeta real no se crea si el mensaje trae su
+    `id`, aunque el código descarta la superposición (§4, nota de PNS-119).
 
 ## 8. Comprobaciones en R17 y cambios respecto a la 3973
 
