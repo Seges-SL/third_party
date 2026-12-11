@@ -24,3 +24,19 @@ Notas para migrar a la 17 a los clientes que vienen de la 14, encontradas mientr
 - **Qué hacer al migrar:** antes del `-u`, buscar en la BD del cliente las vistas con `attrs` en `arch_db` o en
   `arch_prev` que no sean `pns*` y hereden de una `pns_*`, y convertirlas o revisarlas a mano.
 - **Módulos:** `pns_base`, `pns_ai_mcp` y `pns_ai_chatboo`.
+
+## Datos de la 14 que arrastran PNS-109, PNS-113 y PNS-114
+
+- **Fecha:** 11/12/2026.
+- **Origen:** `docs/pendiente/informe_3996/estado_hallazgos_3996.md` (§7, decisión 3, y §8.1). En la 17 no aplican a
+  una instalación nueva; solo a una base de datos que viene de la 14.
+- **Riesgo al migrar un cliente de 14 a 17:**
+  - PNS-109: los dos crons de purga son `noupdate="1"` y llaman a `_gc_expired`; si la BD de la 14 conserva el código
+    antiguo del cron (`gc_expired`, sin el parche 35 de la 14), fallan en cada ejecución tras migrar;
+  - PNS-113: las traducciones `code` de otros módulos que cambió en la 14 la recarga de los `.po` de los `pns_*` con
+    sobrescritura (en `ir_translation`) llegan cambiadas a la 17;
+  - PNS-114: si la BD viene de 3.1.782 o 3.1.879 con columnas `fit_*`, la conversión a roles de R17
+    (`pns_ai_mcp/utils/schema_fossils.py:290-342`) puede dar Decisión a un proveedor cuyo protocolo no la admite.
+- **Estado:** inferido por lectura, no probado en una migración.
+- **Qué hacer al migrar:** antes del `-u`, revisar el `code` de los dos crons de purga, las traducciones `code` que
+  no sean de `pns*` y los roles de los proveedores frente a su protocolo.

@@ -130,11 +130,13 @@
     - Con AIA2, la pestaña sigue con las 2 filas, el chip «Esta pestaña tiene claves» y la mesa se abre sola.
     - «Vaciar» envía `stop`.
     - Se confirma el efecto descrito arriba; sigue como resto aceptado.
-- **PNS-75, copiar como TSV:**
+- **PNS-75, copiar como TSV (corregido el 11/12/2026):**
   - origen: fase 1, sección 5 (antecedentes de F1-10); PNS-75 en `14.0:docs/pendiente/informe_fabricante_pns_ai.md`;
-  - efecto: la copia de tablas no neutraliza las fórmulas; con el copiar celda de F1-10, el texto copiado lo puede
-    elegir el modelo;
-  - por qué queda fuera: no es del port de la 17.
+  - efecto: ninguno en la copia de tablas: en R17 la copia TSV neutraliza las fórmulas (`clipCellText`,
+    `pns_ai_chatboo/static/src/js/chatboo_export.js:2804-2814`), y PNS-75 queda corregido por el fabricante. Lo que
+    no las neutraliza es el «copiar celda» (`chatboo_charts.js:3525`, `:3553-3554`), que copia un texto que puede
+    elegir el modelo: es PNS-120 (F1-10, «copiar celda», arriba). Detalle en
+    `docs/pendiente/informe_3996/estado_hallazgos_3996.md`, §8.2.
 - **Huecos de prueba** (sin efecto conocido; lo que no tiene test automático):
   - fase 2, sección 9 (T4): los subtests de `mass_mailing_sms`, `crm_iap_mine` y `l10n_in_*` se saltan porque esos
     módulos no están en el laboratorio;
@@ -244,3 +246,35 @@ Solo las referencias; el contenido, en cada sitio.
   - los casos con proveedor real (decisiones 122 y 194) están en esas listas.
 - **Migración 14 → 17:** las vistas de los clientes que heredan de `pns_*` con `attrs`, en
   `docs/migracion/pendiente_17.0.md`.
+
+## 7. Observaciones del staging clasificadas como R (añadido el 11/12/2026)
+
+- **Origen:** `docs/pendiente/staging_pns_ai_17.md`, sección 7.1, letras k) a ac). Las clasificó como **R** la
+  decisión del 11/12/2026 (sección 11 del staging, «Día 4: resultados»). Ninguna es una FALLA.
+- **Formato:** efecto en una línea, la línea de la 7.1 y su destino en el inventario
+  (`docs/pendiente/informe_3996/estado_hallazgos_3996.md`: PNS-n en su §4; «obs.», en su §5; «fuera», en su §6).
+  Ninguna tiene parche: por qué queda fuera, en la propia 7.1. Lo que haría falta, en la ficha del inventario.
+
+- **k) Ids del plan distintos de los de la búsqueda** (stg 1472): el servidor no cruza los ids de `safe_plan_request`
+  con los de la búsqueda. PNS-115.
+- **l) Clave MCP generada, en claro en `ai_api_key_wizard`** (stg 1477): hasta el autovacuum. Mitigación: no generar
+  claves en la preproducción hasta revisarlo y borrar las filas. PNS-127.
+- **m) El PIN del desk, sin canje** (stg 1485): nada llama a `_redeem_key_pin`. PNS-128.
+- **n) Chatboo lee `ir.actions.client` sin permiso** (stg 1488): `AccessError` en silencio y, con la a), el
+  `KeyNotFoundError` del menú. PNS-126.
+- **o) El mensaje del parche 12, en inglés** (stg 1507): es de Seges (los parches no tocan `i18n`). Fuera (nota
+  interna).
+- **p) Un «>» de más en el código en línea** (stg 1512): obs.
+- **q) La cabecera de Chatboo no sigue al proveedor que responde** (stg 1517): con PNS-132.
+- **r) `skip_sync_fallback` no hace nada** (stg 1522): obs.
+- **s) Elegir proveedor no quita el failover** (stg 1525): gasta la cuota del otro. Obs.
+- **t) La cabecera visible de la página la escribe Design** (stg 1529): obs.
+- **u) `page_edit` rehace la presentación** (stg 1539): obs., con t).
+- **v) El enrutado por palabras clave no tiene en cuenta la negación** (stg 1548): obs.
+- **w) «Close» del panel de compartir, en inglés** (stg 1557): obs.
+- **x) Design inventa tarjetas y gráficos sobre datos no numéricos** (stg 1563): obs.
+- **y) La tarjeta del plan, en inglés en Chatboo** (stg 1570): PNS-129.
+- **z) El evento `endpoint` de `/mcp/sse` va en JSON** (stg 1579): los clientes SSE estándar no conectan. PNS-130.
+- **aa) `SerializationFailure` en `ai_log` con peticiones MCP simultáneas** (stg 1586): obs.
+- **ab) Turno con imagen sin rol `vision`: mensaje engañoso** (stg 1594): PNS-131.
+- **ac) Proveedor fuera de la cadena por su tope, sin aviso** (stg 1604): PNS-132.
