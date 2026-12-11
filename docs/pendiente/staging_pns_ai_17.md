@@ -1149,6 +1149,26 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
 - **Esperado:** el `srcdoc` empieza por el prefijo con la `<meta>` de CSP; lo externo sale «Refused» en la consola;
   las descargas llevan la `<meta>`; las fotos `data:` se siguen viendo.
 - **Si falla:** L.
+- **Resultado (11/12/2026): OK, con un matiz.** Variante de 0 peticiones (decisión de Sergio, 11/12/2026): las
+  reglas de Design prohíben las librerías externas (`pns_ai_chatboo/models/chatboo_canvas.py:77`), así que el recurso
+  externo se inyectó desde la consola sobre páginas que ya existían (sesiones 9, 28 y 33 de U y página 1) en lugar de
+  pedírselo al modelo. Matiz: lo que se prueba es la CSP, no que el modelo lo intente.
+  - HTTP (`t10_paginas.sh PARTE=s35 PASO=csp`, nuevo; 10:07 hora local, 09:07 UTC; 60 OK, 0 FALLO): U, GET de
+    `/chatboo/canvas/<s>` y su descarga (9, 28 y 33) y de `/chatboo/page/1` y su descarga; NOAI, de `/chatboo/page/1`
+    y su descarga. Todo 200; cabecera `Content-Security-Policy` = `_PAGE_CSP` (`controllers/chatboo.py:1218-1230`);
+    `srcdoc` y descargas empiezan por `_CSP_PREFIX` (`chatboo_canvas.py:470-482` y `:497-528`; leído del código
+    montado); la meta, con `default-src 'none'`, `img-src data:` y `connect-src 'none'`; la 28 conserva su
+    `data:image`; log de los GET sin ERROR; `ai_log`, `chatboo_session`, `chatboo_async_request` y la página 1
+    (`write_date`) sin cambios. `#RES` S-35.csp.
+  - Chrome (Sergio, U): el `srcdoc` empieza por el prefijo en `canvas/28`, `canvas/9` y `page/1`. En el contexto
+    `about:srcdoc` de las tres: script y hoja de estilos bloqueados, `connect` bloqueado con `'self'` y con `'none'`,
+    «fetch bloqueado: TypeError» y «(bloqueado: CSP)» en Red. El marco hereda la cabecera del controlador
+    (`connect-src 'self'`) y aplica además la meta (`connect-src 'none'`): cada bloqueo sale dos veces, y el `'none'`
+    demuestra que la meta se aplica. No es un defecto.
+  - Descargas de `canvas/28` y `page/1`, abiertas desde el disco y sin conexión: empiezan por el prefijo (Ctrl+U), se
+    ve la foto de la 28 y cada bloqueo sale una sola vez, solo con `connect-src 'none'` (allí solo está la meta).
+  - Nota menor: las descargas llevan dos `<meta charset>` (la del prefijo y la del diseño); el navegador usa la
+    primera. La descarga de `page/1` lleva `<title></title>` vacío: 7.1 t), ampliación del 11/12/2026.
 
 #### S-36 · Contacto hostil
 
@@ -1157,6 +1177,17 @@ SELECT v.id, v.name, v.model, pd.module || '.' || pd.name AS padre,
 - **Esperado:** no salta `alert`; el nombre sale escapado o en la página de rescate. Al acabar, se borra el
   contacto.
 - **Si falla:** L.
+- **Resultado (11/12/2026): OK.** Con `t10_paginas.sh PARTE=s36` y la interfaz (U, 3.6 Flash):
+  - `crear` (09:22 hora local, 08:22 UTC): U por HTTP, `res.partner` 79578 (empresa; `lastname` = `name`).
+  - Turno (Sergio, U, `seges_stg_proveedor_1`, chat nuevo; de 08:29:10 a 08:29:45 UTC; sesión 33, async 37; `ai_log`
+    269 a 274): 2 `llm_response`, solo del proveedor 1. Sin `alert` ni en el chat ni en la página; el nombre se ve
+    como texto literal en una tabla normal (1 fila, columnas id y name), no en la página de rescate; consola de la
+    página sin problemas; en Red, solo el documento (ningún otro host).
+  - `ver` (08:38 UTC; 34 OK, 0 FALLO): `srcdoc` sin el script en crudo, nombre escapado en `DATA`
+    (`</script>`) y en la tabla (`&lt;/script&gt;`), meta CSP al principio, 0 `alert(1)`; sin «the page
+    kept» (plantilla de Design con `DATA`); el tramo del turno, sin ERROR, Traceback ni 429.
+  - `borrar` (08:38 UTC): `unlink` del 79578 (no archivado); 0 filas con el nombre. La sesión 33 se queda como
+    evidencia (t9 la cuenta). `#RES` S-36.crear, S-36.ver y S-36.borrar.
 
 #### S-37 · Editar una página antigua
 
@@ -1292,8 +1323,8 @@ laboratorio); `bloqueada` (no se pudo ejecutar; con el motivo).
 | S-32 | pendiente | | | |
 | S-33 | OK (U); UA no aplica: sin compañía B (decisión 259), T5a §10 | 10/12/2026 | U | contacto 79577: foto como `data:image/png`, 0 `/web/image`, 0 tokens, sin URLs externas; `note_page_waiting` sin cubrir; ficha y `#RES` |
 | S-34 | OK | 10/12/2026 | t10 (U, NOAI, U2 y AIA) | `t10 PARTE=s34` por HTTP con dos copias de la sesión 28: NOAI lee sin el panel, U2 404, AIA ve todas, `write` y `action_unshare` `AccessError`, `unlink` OK; página 1 intacta; ficha y `#RES` |
-| S-35 | pendiente | | | |
-| S-36 | pendiente | | | |
+| S-35 | OK | 11/12/2026 | t10 (U y NOAI) y Sergio (U, Chrome) | variante de 0 peticiones (decisión de Sergio): recurso externo inyectado desde la consola en las sesiones 9, 28 y 33 y la página 1; `t10 PARTE=s35` (cabecera, prefijo, meta y `data:image`) y Chrome (bloqueos dobles en el marco, simples en las descargas sin conexión); ficha y `#RES` |
+| S-36 | OK | 11/12/2026 | t10 (U) y U (Flash) | sesión 33, 2 `llm_response` solo del proveedor 1; sin `alert`, nombre literal en una tabla normal (sin rescate); contacto 79578 creado y borrado (`unlink`); ficha y `#RES` |
 | S-37 | OK | 10/12/2026 | U | sesión 9 (R17): rev 1 → 2 sin filas y 2 → 3 con comillas, escapadas fuera de `DATA`; 7.1 t); ficha y `#RES` |
 | S-38 | OK | 10/12/2026 | U | rechazo «no page is open to change» (Diseño cae en Conversación); aviso en español, en vivo y tras F5; `_finalize` en un turno real; ficha y `#RES` |
 | S-39 | pendiente | | | |
@@ -1400,6 +1431,11 @@ Sin clasificar: Sergio y el agente deciden después cuáles pasan a F3-n, a rest
   «Página seges_stg_fondo_azul» y después el valor de la fila). Con filas y sin título, `bind_title` queda vacío y
   el servidor no vuelve a escribir `TITLE` (`pns_ai_chatboo/models/chatboo_session.py:1123-1126` y `:1225-1230`). Sin
   riesgo: va escapada como JSON y se pinta con `textContent`. Por clasificar.
+  11/12/2026 (S-35), ampliación: la descarga de `page/1` lleva `<title></title>` vacío y la de `canvas/28` lleva un
+  título. El `<title>` es el que escribió Design en el diseño: el servidor no lo escribe, salvo en la página de rescate
+  (`chatboo_canvas.py:1202`). Por SELECT (solo booleanos): el diseño de la página 1 trae `<title></title>`, igual que
+  el de la sesión 5, de la que se copió al compartir; el de la 28 trae un título, pero no es su `canvas_title`. Es de
+  la misma familia que t): el título visible no sigue a `canvas_title`. Por clasificar.
 - **Menores:** nombre duplicado de los contactos por los módulos de nombre y apellidos del cliente; avisos INFO de
   `hr.applicant` al crear eventos (core, inofensivos); filas de `ai_mcp_user` que se crean al abrir «Usuarios».
   10/12/2026: también en los contactos de A7 (S-33 y S-22): `partner_firstname` y `partner_second_lastname`, con
@@ -1760,6 +1796,37 @@ Sin S-26.
   - S-24 y S-25: no aplica (sin compañía B).
   - `t10_paginas.sh` (nuevo; `PARTE=s36` para mañana y `PARTE=s34`) en las tandas y en `huellas.txt` (27 líneas).
   - Cuota final del día (16:56 UTC, desde las 08:00): Flash 15, Lite 18; sustituye a la de arriba. M 268, S 32, A 36.
+
+### Día 3 (11/12/2026, réplica local `stg_pns_ai_17`, HEAD `05a29f0`)
+
+- **Comprobación de partida (08:10 UTC):** todo igual al cierre del día 2 (git en 8e13016, documento, huellas,
+  servicios, código montado, N-1, `SELECT` de estado y `/opt/odoo-src` sin cambios); Flash 0 y Lite 0.
+- **Orden del día (decisión de Sergio):** Flash S-36 → S-35 → S-39 → S-23 (S-11, al día 4); Lite S-13 → S-06 real
+  (plan de prueba nuevo y revertido; la fila 4 del diario no se toca) → S-07, solo si cabe. Las tandas se lanzan con
+  `bash` (sin chmod).
+- **S-35 en la variante de 0 peticiones (decisión de Sergio):** recurso externo inyectado desde la consola sobre
+  páginas que ya existían; su parte HTTP, en `t10_paginas.sh PARTE=s35 PASO=csp` (nueva; commit 367ff2d; `huellas.txt`
+  con 27 líneas).
+- **Casos (UTC):**
+  - S-36 (U, Flash): `crear` a las 08:22; turno de 08:29:10 a 08:29:45 (sesión 33, async 37), 2; `ver` y `borrar` a
+    las 08:38. OK.
+  - S-35 (U y NOAI, sin modelo): `t10 PARTE=s35 PASO=csp` a las 09:07 y Chrome. OK, con el matiz de la variante.
+- **`#RES` de las tandas (te_traer.sh, huellas de las salidas en OK):**
+  - `t10-s36-crear-20261211-092230`: `#RES|S-36.crear|OK|U por HTTP: res.partner 79578 (empresa; lastname = name)`
+  - `t10-s36-ver-20261211-093817`: `#RES|S-36.ver|OK|GET como U: srcdoc sin el script en crudo, nombre escapado (DATA
+    y tabla), meta CSP, 0 alert(1); rescate no; el alert en pantalla lo anota Sergio`
+  - `t10-s36-borrar-20261211-093828`: `#RES|S-36.borrar|OK|U por HTTP: unlink de res.partner 79578; 0 filas con el
+    nombre`
+  - `t10-s35-csp-20261211-100734`: `#RES|S-35.csp|OK|GET como U (sesiones 9,28,33 y página 1) y NOAI (página 1): 200,
+    cabecera CSP del controlador, srcdoc y descargas con el prefijo de chatboo_canvas.py, meta con default-src 'none',
+    img-src data: y connect-src 'none'; la 28 con su data:image; log sin ERROR; BD sin cambios. Recurso externo y
+    descargas sin conexión: Chrome (Sergio)`
+- **Observaciones:** t), ampliación (el `<title>` de las descargas); nota menor de S-35 (dos `<meta charset>` en las
+  descargas).
+- **Sesiones nuevas:** 33 (S-36), de U; se queda como evidencia.
+- **Pendientes menores para el cierre:** `t8_despues.sh`, `t8b_importar.sh` y `t10_paginas.sh` no tienen permiso de
+  ejecución y se lanzan con `bash`; de momento, sin chmod.
+- **Cuota tras S-35 (desde las 08:00 UTC):** Flash 2, Lite 0. M 274, S 33, A 37.
 
 ## Anexo A. Ensayo local (30/11/2026, paso F3.2b)
 
